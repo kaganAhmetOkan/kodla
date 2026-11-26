@@ -153,7 +153,7 @@ export class Editor {
           break;
         }
 
-        this.buffer.moveCaret({ x: -1 });
+        this.buffer.jumpCaret({ x: x - 1 });
         break;
       }
       case "ArrowRight": {
@@ -167,7 +167,7 @@ export class Editor {
           break;
         }
 
-        this.buffer.moveCaret({ x: 1 });
+        this.buffer.jumpCaret({ x: x + 1 });
         break;
       }
       case "ArrowUp": {
@@ -227,6 +227,28 @@ export class Editor {
         this.buffer.spliceLine(y, 1, left, right);
         this.buffer.moveCaret({ y: 1 });
         this.buffer.jumpCaret({ x: 0 });
+        break;
+      }
+      case "Home": {
+        this.buffer.jumpCaret({ x: 0 });
+        break;
+      }
+      case "End": {
+        this.buffer.jumpCaret({ x: line.value.length });
+        break;
+      }
+      case "PageUp": {
+        this.buffer.jumpCaret({ x: 0, y: 0 });
+        break;
+      }
+      case "PageDown": {
+        const { lines } = this.buffer.payload;
+
+        this.buffer.jumpCaret({
+          x: lines[lines.length - 1].value.length,
+          y: lines.length - 1,
+        });
+
         break;
       }
       default: {
