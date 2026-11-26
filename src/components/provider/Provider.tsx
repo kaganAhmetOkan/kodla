@@ -1,6 +1,6 @@
 import "@radix-ui/themes/styles.css";
 import { Theme as RadixTheme } from "@radix-ui/themes";
-import { useSystemTheme } from "../hooks/useSystemTheme";
+import { useSystemTheme } from "@/hooks/useSystemTheme";
 
 import type { PropsWithChildren } from "react";
 

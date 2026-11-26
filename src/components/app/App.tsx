@@ -1,9 +1,12 @@
 import "./App.css";
+import { useCanvas } from "@/hooks/useCanvas";
 
 export function App() {
+  const canvasRef = useCanvas();
+
   return (
     <main className="app">
-      <h1>Hello, World!</h1>
+      <canvas ref={canvasRef}></canvas>
     </main>
   );
 }

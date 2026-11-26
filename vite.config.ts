@@ -29,4 +29,7 @@ export default defineConfig(() => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  resolve: {
+    tsconfigPaths: true,
+  },
 }));
