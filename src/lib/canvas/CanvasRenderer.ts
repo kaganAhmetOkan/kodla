@@ -280,6 +280,10 @@ export class CanvasRenderer {
     const w = 1;
     const h = this.layout.cellHeight;
 
+    if (x < this.layout.gutterEnd) {
+      return;
+    }
+
     this.context.fillStyle = this.settings.foregroundCaret;
     this.context.fillRect(x, y, w, h);
   }
