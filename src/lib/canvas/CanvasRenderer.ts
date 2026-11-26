@@ -280,7 +280,7 @@ export class CanvasRenderer {
   }
 
   private renderCaret(payload: BufferPayload): void {
-    const fx = payload.lines[payload.caret.y].value.length;
+    const fx = payload.lines[payload.caret.y].value.length - this.scroll.x;
     const rx = payload.caret.x - this.scroll.x;
 
     const x = Math.min(fx, rx) * this.layout.cellWidth + this.layout.lineStart;
