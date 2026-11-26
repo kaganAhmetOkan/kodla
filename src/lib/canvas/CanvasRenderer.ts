@@ -222,9 +222,10 @@ export class CanvasRenderer {
   }
 
   private renderCaret(payload: BufferPayload): void {
-    const x =
-      (payload.caret.x - this.scroll.x) * this.layout.cellWidth +
-      this.layout.lineStart;
+    const fx = payload.lines[payload.caret.y].value.length;
+    const rx = payload.caret.x - this.scroll.x;
+
+    const x = Math.min(fx, rx) * this.layout.cellWidth + this.layout.lineStart;
     const y = (payload.caret.y - this.scroll.y) * this.layout.cellHeight;
     const w = 1;
     const h = this.layout.cellHeight;

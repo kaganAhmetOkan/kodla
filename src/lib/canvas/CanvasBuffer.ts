@@ -75,33 +75,20 @@ export class CanvasBuffer {
 
   readonly spliceLine = (
     index: number,
-    start: number,
     deleteCount: number,
     ...insert: string[]
   ): void => {
-    const line = this.getLine(index);
+    const lines = insert?.map((value) => ({ value, dirty: true }));
 
-    if (!line) {
-      console.warn("Expected line");
-      return;
-    }
-
-    const left = { ...line };
-    const right = { ...line };
-    const lines: BufferLine[] = insert.map((value) => ({ value, dirty: true }));
-
-    left.value = line.value.substring(0, start);
-    right.value = line.value.substring(start);
-
-    this.lines.splice(index, deleteCount + 1, left, right, ...lines);
-    this.markLinesBelow(index);
+    this.lines.splice(index, deleteCount, ...lines);
+    this.markLinesBelow(index + deleteCount);
   };
 
   readonly spliceString = (
     index: number,
     start: number,
     deleteCount: number,
-    insert: string,
+    insert: string = "",
   ): void => {
     const line = this.getLine(index);
 

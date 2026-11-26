@@ -30,6 +30,7 @@ export function useCanvas(): Ref<HTMLCanvasElement> {
 
     return () => {
       window.removeEventListener("resize", resizeCanvas);
+      editor.destroy();
     };
   }, []);
 
