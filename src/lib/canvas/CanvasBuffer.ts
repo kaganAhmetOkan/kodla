@@ -81,7 +81,7 @@ export class CanvasBuffer {
     const lines = insert?.map((value) => ({ value, dirty: true }));
 
     this.lines.splice(index, deleteCount, ...lines);
-    this.markLinesBelow(index + deleteCount);
+    this.markLinesBelow(index + deleteCount - 1);
   };
 
   readonly spliceString = (

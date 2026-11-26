@@ -1,10 +1,12 @@
 import { CanvasBuffer } from "./canvas/CanvasBuffer";
 import { CanvasRenderer } from "./canvas/CanvasRenderer";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { invoke } from "@tauri-apps/api/core";
 
 export class Editor {
   private buffer: CanvasBuffer;
   private renderer: CanvasRenderer;
-  private path = "";
+  private path: string | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.buffer = new CanvasBuffer();
@@ -15,11 +17,88 @@ export class Editor {
     window.addEventListener("keydown", this.handleKeyboard);
   }
 
+  static getChord(event: KeyboardEvent): string {
+    let chord = event.code;
+
+    if (event.metaKey) {
+      chord = "Meta::".concat(chord);
+    }
+
+    if (event.shiftKey) {
+      chord = "Shift::".concat(chord);
+    }
+
+    if (event.altKey) {
+      chord = "Alt::".concat(chord);
+    }
+
+    if (event.ctrlKey) {
+      chord = "Ctrl::".concat(chord);
+    }
+
+    return chord;
+  }
+
   readonly destroy = (): void => {
     window.removeEventListener("keydown", this.handleKeyboard);
   };
 
-  private handleKeyboard = (event: KeyboardEvent): void => {
+  private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
+    const chord = Editor.getChord(event);
+
+    switch (chord) {
+      case "Ctrl::KeyO": {
+        const path = await open();
+
+        if (!path) {
+          console.warn("Expected path");
+          return;
+        }
+
+        const contents = await invoke("read_file", { path });
+
+        if (typeof contents !== "string") {
+          console.warn("Expected string");
+          return;
+        }
+
+        this.path = path;
+        this.buffer.source = contents.split("\n");
+        this.renderer.dispatchRender(this.buffer.payload, true);
+        return;
+      }
+      case "Ctrl::KeyS": {
+        if (this.path === null) {
+          const path = await save();
+
+          if (path === null) {
+            console.warn("Expected path");
+            return;
+          }
+
+          this.path = path;
+        }
+
+        const contents = this.buffer.source.join("\n");
+        await invoke("write_file", { path: this.path, contents });
+        return;
+      }
+      case "Ctrl::Shift::KeyS": {
+        const path = await save();
+
+        if (path === null) {
+          console.warn("Expected path");
+          return;
+        }
+
+        this.path = path;
+
+        const contents = this.buffer.source.join("\n");
+        await invoke("write_file", { path: this.path, contents });
+        return;
+      }
+    }
+
     let { x, y } = this.buffer.getCaret();
     const line = this.buffer.getLine(y);
     const above = this.buffer.getLine(y - 1);
@@ -35,7 +114,7 @@ export class Editor {
           x = line.value.length;
         }
 
-        if (x === line.value.length && above) {
+        if (x === 0 && above) {
           this.buffer.moveCaret({ y: -1 });
           this.buffer.jumpCaret({ x: above.value.length });
           break;
@@ -77,11 +156,16 @@ export class Editor {
         break;
       }
       case "Backspace": {
+        if (x > line.value.length) {
+          x = line.value.length;
+        }
+
         if (x === 0 && above) {
           const left = above.value;
           const right = line.value;
 
           this.buffer.moveCaret({ y: -1 });
+          this.buffer.jumpCaret({ x: above.value.length });
           this.buffer.spliceLine(y - 1, 2, left + right);
           break;
         }
@@ -95,6 +179,7 @@ export class Editor {
           const left = line.value;
           const right = below.value;
 
+          this.buffer.jumpCaret({ x: line.value.length });
           this.buffer.spliceLine(y, 2, left + right);
           break;
         }
