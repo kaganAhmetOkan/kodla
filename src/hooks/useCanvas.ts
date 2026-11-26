@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react";
+import { Editor } from "@/lib/Editor";
 
 import type { Ref } from "react";
 
@@ -17,13 +18,15 @@ export function useCanvas(): Ref<HTMLCanvasElement> {
       const h = window.innerHeight;
 
       canvas.width = Math.floor(w * r);
-      canvas.height = Math.floor(w * h);
+      canvas.height = Math.floor(h * r);
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
     };
 
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
+
+    const editor = new Editor(canvas);
 
     return () => {
       window.removeEventListener("resize", resizeCanvas);
