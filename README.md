@@ -1,0 +1,3 @@
+# kodla
+
+Distraction-free IDE.
