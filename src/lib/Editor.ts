@@ -1,6 +1,7 @@
 import { CanvasBuffer } from "./canvas/CanvasBuffer";
 import { CanvasRenderer } from "./canvas/CanvasRenderer";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 
@@ -54,6 +55,14 @@ export class Editor {
 
   private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
     const chord = Editor.getChord(event);
+    let { x, y } = this.buffer.getCaret();
+    const line = this.buffer.getLine(y);
+    const above = this.buffer.getLine(y - 1);
+    const below = this.buffer.getLine(y + 1);
+
+    if (!line) {
+      throw new Error("Expected caret line");
+    }
 
     switch (chord) {
       case "Ctrl::KeyO": {
@@ -134,15 +143,13 @@ export class Editor {
 
         return;
       }
-    }
-
-    let { x, y } = this.buffer.getCaret();
-    const line = this.buffer.getLine(y);
-    const above = this.buffer.getLine(y - 1);
-    const below = this.buffer.getLine(y + 1);
-
-    if (!line) {
-      throw new Error("Expected caret line");
+      case "Ctrl::KeyV": {
+        const insert = await readText();
+        this.buffer.spliceString(y, x, 0, insert);
+        this.buffer.moveCaret({ x: insert.length });
+        this.renderer.dispatchRender(this.buffer.payload);
+        return;
+      }
     }
 
     switch (event.code) {
