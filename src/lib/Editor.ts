@@ -2,6 +2,7 @@ import { CanvasBuffer } from "./canvas/CanvasBuffer";
 import { CanvasRenderer } from "./canvas/CanvasRenderer";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
+import toast from "react-hot-toast";
 
 export class Editor {
   private buffer: CanvasBuffer;
@@ -68,33 +69,53 @@ export class Editor {
         return;
       }
       case "Ctrl::KeyS": {
-        if (this.path === null) {
-          const path = await save();
+        toast.promise(
+          async () => {
+            if (this.path === null) {
+              const path = await save();
 
-          if (path === null) {
-            console.warn("Expected path");
-            return;
-          }
+              if (path === null) {
+                console.warn("Expected path");
+                Promise.reject();
+              }
 
-          this.path = path;
-        }
+              this.path = path;
+            }
 
-        const contents = this.buffer.source.join("\n");
-        await invoke("write_file", { path: this.path, contents });
+            const contents = this.buffer.source.join("\n");
+            await invoke("write_file", { path: this.path, contents });
+          },
+          {
+            loading: "Saving...",
+            error: "Failed to save!",
+            success: "Saved.",
+          },
+        );
+
         return;
       }
       case "Ctrl::Shift::KeyS": {
-        const path = await save();
+        toast.promise(
+          async () => {
+            const path = await save();
 
-        if (path === null) {
-          console.warn("Expected path");
-          return;
-        }
+            if (path === null) {
+              console.warn("Expected path");
+              Promise.reject();
+            }
 
-        this.path = path;
+            this.path = path;
 
-        const contents = this.buffer.source.join("\n");
-        await invoke("write_file", { path: this.path, contents });
+            const contents = this.buffer.source.join("\n");
+            await invoke("write_file", { path: this.path, contents });
+          },
+          {
+            loading: "Saving...",
+            error: "Failed to save!",
+            success: "Saved.",
+          },
+        );
+
         return;
       }
     }
