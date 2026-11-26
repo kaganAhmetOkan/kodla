@@ -74,6 +74,12 @@ export class Editor {
         this.renderer.dispatchRender(this.buffer.payload, true);
         return;
       }
+      case "Ctrl::KeyN": {
+        this.path = null;
+        this.buffer.source = [""];
+        this.renderer.dispatchRender(this.buffer.payload, true);
+        return;
+      }
       case "Ctrl::KeyS": {
         toast.promise(
           async () => {
