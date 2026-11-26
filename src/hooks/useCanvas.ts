@@ -12,6 +12,7 @@ export function useCanvas(): Ref<HTMLCanvasElement> {
       return;
     }
 
+    const editor = new Editor(canvas);
     const resizeCanvas = (): void => {
       const r = window.devicePixelRatio || 1;
       const w = window.innerWidth;
@@ -21,12 +22,12 @@ export function useCanvas(): Ref<HTMLCanvasElement> {
       canvas.height = Math.floor(h * r);
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
+
+      editor.handleResize();
     };
 
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
-
-    const editor = new Editor(canvas);
 
     return () => {
       window.removeEventListener("resize", resizeCanvas);

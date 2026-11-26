@@ -70,6 +70,49 @@ export class CanvasRenderer {
     return parsed;
   }
 
+  readonly jumpScroll = (position: Partial<Position>): void => {
+    const { x = this.scroll.x, y = this.scroll.y } = position;
+
+    this.scroll.x = Math.max(0, x);
+    this.scroll.y = Math.max(0, y);
+  };
+
+  readonly moveScroll = (position: Partial<Position>): void => {
+    const { x = 0, y = 0 } = position;
+
+    this.jumpScroll({
+      x: this.scroll.x + x,
+      y: this.scroll.y + y,
+    });
+  };
+
+  readonly syncScroll = (position: Position): boolean => {
+    const previous = { ...this.scroll };
+    const { x, y } = position;
+    const fx = this.scroll.x;
+    const fy = this.scroll.y;
+    const cx = this.scroll.x + this.layout.columns;
+    const cy = this.scroll.y + this.layout.rows;
+    let nx = this.scroll.x;
+    let ny = this.scroll.y;
+
+    if (x < fx) {
+      nx = x;
+    } else if (x >= cx) {
+      nx = x - this.layout.columns + 1;
+    }
+
+    if (y < fy) {
+      ny = y;
+    } else if (y >= cy) {
+      ny = y - this.layout.rows + 1;
+    }
+
+    this.jumpScroll({ x: nx, y: ny });
+
+    return !shallowEquals(this.scroll, previous);
+  };
+
   // CONFIGURATION
 
   private setupContext(): void {
@@ -181,7 +224,7 @@ export class CanvasRenderer {
         : this.settings.background;
 
     let x = this.layout.gutterWidth;
-    let y = this.layout.cellHeight * line.index;
+    let y = this.layout.cellHeight * (line.index - this.scroll.y);
     const w = this.layout.lineWidth;
     const h = this.layout.cellHeight;
 
@@ -190,10 +233,10 @@ export class CanvasRenderer {
 
     const text = line.value.substring(
       this.scroll.x,
-      this.scroll.x + this.layout.columns,
+      this.scroll.x + this.layout.columns + 2,
     );
     x = this.layout.lineStart;
-    y = this.layout.cellHeight * (line.index + 1) - 1;
+    y = this.layout.cellHeight * (line.index + 1 - this.scroll.y) - 1;
 
     this.context.fillStyle = this.settings.foreground;
     this.context.textAlign = "start";
@@ -207,7 +250,7 @@ export class CanvasRenderer {
         : this.settings.backgroundGutter;
 
     let x = 0;
-    let y = this.layout.cellHeight * line.index;
+    let y = this.layout.cellHeight * (line.index - this.scroll.y);
     const w = this.layout.gutterWidth;
     const h = this.layout.cellHeight;
 
@@ -216,7 +259,7 @@ export class CanvasRenderer {
 
     const text = (line.index + 1).toString();
     x = this.layout.gutterEnd;
-    y = this.layout.cellHeight * (line.index + 1) - 1;
+    y = this.layout.cellHeight * (line.index + 1 - this.scroll.y) - 1;
 
     this.context.fillStyle = this.settings.foregroundGutter;
     this.context.textAlign = "end";

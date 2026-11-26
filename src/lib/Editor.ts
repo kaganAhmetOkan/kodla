@@ -16,6 +16,7 @@ export class Editor {
     this.renderer.dispatchRender(this.buffer.payload, true);
 
     window.addEventListener("keydown", this.handleKeyboard);
+    window.addEventListener("wheel", this.handleWheel);
   }
 
   static getChord(event: KeyboardEvent): string {
@@ -42,6 +43,11 @@ export class Editor {
 
   readonly destroy = (): void => {
     window.removeEventListener("keydown", this.handleKeyboard);
+    window.removeEventListener("wheel", this.handleWheel);
+  };
+
+  readonly handleResize = (): void => {
+    this.renderer.dispatchRender(this.buffer.payload, true);
   };
 
   private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
@@ -225,6 +231,19 @@ export class Editor {
       }
     }
 
-    this.renderer.dispatchRender(this.buffer.payload);
+    const full = this.renderer.syncScroll(this.buffer.getCaret());
+    this.renderer.dispatchRender(this.buffer.payload, full);
+  };
+
+  private handleWheel = (event: WheelEvent): void => {
+    const s = Math.max(-5, Math.min(5, event.deltaY));
+
+    if (event.shiftKey) {
+      this.renderer.moveScroll({ x: s });
+    } else {
+      this.renderer.moveScroll({ y: s });
+    }
+
+    this.renderer.dispatchRender(this.buffer.payload, true);
   };
 }

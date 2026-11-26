@@ -9,8 +9,8 @@ export function shallowEquals(
     return false;
   }
 
-  for (const key in keys1) {
-    if (keys1[key] !== keys2[key]) {
+  for (const key of keys1) {
+    if (obj1[key] !== obj2[key]) {
       return false;
     }
   }
