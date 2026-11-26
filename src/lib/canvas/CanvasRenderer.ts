@@ -76,9 +76,11 @@ export class CanvasRenderer {
     const fontFamily = this.settings.fontFamily;
     const fontWeight = this.settings.fontWeight;
     const fontSize = this.settings.fontSize;
+    const r = window.devicePixelRatio || 1;
 
     this.context.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
     this.context.textBaseline = "ideographic";
+    this.context.setTransform(r, 0, 0, r, 0, 0);
   }
 
   private setupLayout(): void {
