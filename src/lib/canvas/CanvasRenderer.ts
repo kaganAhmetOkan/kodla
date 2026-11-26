@@ -8,6 +8,7 @@ export class CanvasRenderer {
   private settings: RendererSettings;
   private callback: () => void;
   private scroll: Position = { x: 0, y: 0 };
+  private border: Position = { x: 0, y: 0 };
   private renderId = 0;
   private layout = {
     width: 0,
@@ -72,9 +73,11 @@ export class CanvasRenderer {
 
   readonly jumpScroll = (position: Partial<Position>): void => {
     const { x = this.scroll.x, y = this.scroll.y } = position;
+    const bx = Math.max(this.border.x - Math.floor(this.layout.columns / 2), 0);
+    const by = Math.max(this.border.y - Math.floor(this.layout.rows / 2), 0);
 
-    this.scroll.x = Math.max(0, x);
-    this.scroll.y = Math.max(0, y);
+    this.scroll.x = Math.min(Math.max(0, x), bx);
+    this.scroll.y = Math.min(Math.max(0, y), by);
   };
 
   readonly moveScroll = (position: Partial<Position>): void => {
@@ -192,6 +195,8 @@ export class CanvasRenderer {
   };
 
   private render(payload: BufferPayload, full: boolean): void {
+    this.border = payload.border;
+
     if (this.setupGutter(payload)) {
       full = true;
     }

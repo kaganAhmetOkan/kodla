@@ -71,12 +71,14 @@ export class Editor {
 
         this.path = path;
         this.buffer.source = contents.split("\n");
+        this.renderer.jumpScroll({ x: 0, y: 0 });
         this.renderer.dispatchRender(this.buffer.payload, true);
         return;
       }
       case "Ctrl::KeyN": {
         this.path = null;
         this.buffer.source = [""];
+        this.renderer.jumpScroll({ x: 0, y: 0 });
         this.renderer.dispatchRender(this.buffer.payload, true);
         return;
       }
@@ -255,12 +257,15 @@ export class Editor {
         if (event.key.length === 1) {
           this.buffer.spliceString(y, x, 0, event.key);
           this.buffer.moveCaret({ x: 1 });
+        } else {
+          return;
         }
       }
     }
 
-    const full = this.renderer.syncScroll(this.buffer.getCaret());
-    this.renderer.dispatchRender(this.buffer.payload, full);
+    const payload = this.buffer.payload;
+    const full = this.renderer.syncScroll(payload.caret);
+    this.renderer.dispatchRender(payload, full);
   };
 
   private handleWheel = (event: WheelEvent): void => {

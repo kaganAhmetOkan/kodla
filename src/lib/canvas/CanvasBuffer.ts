@@ -1,9 +1,17 @@
 export class CanvasBuffer {
   private lines: BufferLine[] = [{ value: "", dirty: true }];
   private caret: Position = { x: 0, y: 0 };
+  private border: Position = { x: 0, y: 0 };
 
   set source(contents: string[]) {
-    this.lines = contents.map((value) => ({ value, dirty: true }));
+    this.lines = contents.map((value) => {
+      if (value.length > this.border.x) {
+        this.border.x = value.length;
+      }
+
+      return { value, dirty: true };
+    });
+    this.border.y = this.lines.length;
     this.caret = { x: 0, y: 0 };
   }
 
@@ -15,13 +23,20 @@ export class CanvasBuffer {
     return {
       lines: [...this.lines],
       caret: { ...this.caret },
+      border: { ...this.border },
     };
   }
 
   readonly cleanup = (): void => {
     for (const line of this.lines) {
+      if (line.value.length > this.border.x) {
+        this.border.x = line.value.length;
+      }
+
       line.dirty = false;
     }
+
+    this.border.y = this.lines.length;
   };
 
   // HELPERS
@@ -118,4 +133,5 @@ export type Position = {
 export type BufferPayload = {
   lines: BufferLine[];
   caret: Position;
+  border: Position;
 };
