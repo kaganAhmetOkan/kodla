@@ -116,6 +116,14 @@ export class CanvasRenderer {
     return !shallowEquals(this.scroll, previous);
   };
 
+  readonly getScroll = (): Position => {
+    return { ...this.scroll };
+  };
+
+  readonly getLayout = (): typeof this.layout => {
+    return { ...this.layout };
+  };
+
   // CONFIGURATION
 
   private setupContext(): void {

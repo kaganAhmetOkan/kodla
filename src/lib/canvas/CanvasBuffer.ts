@@ -74,7 +74,7 @@ export class CanvasBuffer {
     this.markLine(this.caret.y);
 
     this.caret.x = Math.max(0, x);
-    this.caret.y = Math.min(this.lines.length, Math.max(0, y));
+    this.caret.y = Math.min(this.lines.length - 1, Math.max(0, y));
 
     this.markLine(this.caret.y);
   };

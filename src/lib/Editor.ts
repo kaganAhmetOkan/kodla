@@ -17,6 +17,7 @@ export class Editor {
 
     window.addEventListener("keydown", this.handleKeyboard);
     window.addEventListener("wheel", this.handleWheel);
+    window.addEventListener("mousedown", this.handleMouse);
   }
 
   static getChord(event: KeyboardEvent): string {
@@ -44,6 +45,7 @@ export class Editor {
   readonly destroy = (): void => {
     window.removeEventListener("keydown", this.handleKeyboard);
     window.removeEventListener("wheel", this.handleWheel);
+    window.removeEventListener("mousedown", this.handleMouse);
   };
 
   readonly handleResize = (): void => {
@@ -278,5 +280,22 @@ export class Editor {
     }
 
     this.renderer.dispatchRender(this.buffer.payload, true);
+  };
+
+  private handleMouse = (event: MouseEvent): void => {
+    const { clientX: tx, clientY: ty } = event;
+    const { x: sx, y: sy } = this.renderer.getScroll();
+    const { cellWidth, cellHeight, gutterEnd } = this.renderer.getLayout();
+    let x = tx - gutterEnd;
+    let y = ty;
+
+    x = Math.round(x / cellWidth - 1.5);
+    y = Math.floor(y / cellHeight);
+
+    this.buffer.jumpCaret({
+      x: x + sx,
+      y: y + sy,
+    });
+    this.renderer.dispatchRender(this.buffer.payload);
   };
 }
