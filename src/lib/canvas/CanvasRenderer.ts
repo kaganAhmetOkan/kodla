@@ -231,6 +231,7 @@ export class CanvasRenderer {
   }
 
   private renderLine(line: RendererLine, payload: BufferPayload): void {
+    const foreground = this.settings.foreground;
     const background =
       payload.caret.y === line.index
         ? this.settings.backgroundCaret
@@ -244,6 +245,34 @@ export class CanvasRenderer {
     this.context.fillStyle = background;
     this.context.fillRect(x, y, w, h);
 
+    if (payload.selection.start) {
+      const start = payload.selection.start;
+      const end = payload.selection.end;
+      const fs = payload.lines[start.y].value.length;
+      const fe = payload.lines[end.y].value.length;
+
+      const sx =
+        this.layout.lineStart +
+        this.layout.cellWidth * (Math.min(start.x, fs) - this.scroll.x);
+      const ex =
+        this.layout.lineStart +
+        this.layout.cellWidth * (Math.min(end.x, fe) - this.scroll.x);
+      const x = this.layout.lineStart;
+      const w = this.layout.lineEnd - x;
+
+      this.context.fillStyle = this.settings.backgroundSelection;
+
+      if (line.index > start.y && line.index < end.y) {
+        this.context.fillRect(x, y, w, h);
+      } else if (line.index === start.y && line.index === end.y) {
+        this.context.fillRect(sx, y, ex - sx, h);
+      } else if (line.index === start.y) {
+        this.context.fillRect(sx, y, w - sx + x, h);
+      } else if (line.index === end.y) {
+        this.context.fillRect(x, y, ex - x, h);
+      }
+    }
+
     const text = line.value.substring(
       this.scroll.x,
       this.scroll.x + this.layout.columns + 2,
@@ -251,7 +280,7 @@ export class CanvasRenderer {
     x = this.layout.lineStart;
     y = this.layout.cellHeight * (line.index + 1 - this.scroll.y) - 1;
 
-    this.context.fillStyle = this.settings.foreground;
+    this.context.fillStyle = foreground;
     this.context.textAlign = "start";
     this.context.fillText(text, x, y);
   }
@@ -288,12 +317,10 @@ export class CanvasRenderer {
     const w = 1;
     const h = this.layout.cellHeight;
 
-    if (x < this.layout.gutterEnd) {
-      return;
+    if (x > this.layout.gutterEnd) {
+      this.context.fillStyle = this.settings.foregroundCaret;
+      this.context.fillRect(x, y, w, h);
     }
-
-    this.context.fillStyle = this.settings.foregroundCaret;
-    this.context.fillRect(x, y, w, h);
   }
 
   private renderTrailing(lines: BufferLine[]): void {
@@ -335,6 +362,7 @@ const defaultRendererSettings = {
   backgroundCaret: "--sand-3",
   foregroundGutter: "--sand-7",
   backgroundGutter: "--sand-1",
+  backgroundSelection: "--sand-6",
 
   fontFamily: "'Geist Mono', 'Cascadia Mono', monospace",
   fontWeight: 400,

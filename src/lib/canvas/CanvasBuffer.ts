@@ -1,6 +1,6 @@
 export class CanvasBuffer {
   private lines: BufferLine[] = [{ value: "", dirty: true }];
-  private caret: Position = { x: 0, y: 0 };
+  private caret: Caret = { x: 0, y: 0, anchor: null };
   private border: Position = { x: 0, y: 0 };
 
   set source(contents: string[]) {
@@ -12,7 +12,7 @@ export class CanvasBuffer {
       return { value, dirty: true };
     });
     this.border.y = this.lines.length;
-    this.caret = { x: 0, y: 0 };
+    this.caret = { x: 0, y: 0, anchor: null };
   }
 
   get source(): string[] {
@@ -23,6 +23,7 @@ export class CanvasBuffer {
     return {
       lines: [...this.lines],
       caret: { ...this.caret },
+      selection: this.getSelection(),
       border: { ...this.border },
     };
   }
@@ -45,8 +46,36 @@ export class CanvasBuffer {
     return this.lines[i];
   };
 
-  readonly getCaret = (): Position => {
+  readonly getCaret = (): Caret => {
     return { ...this.caret };
+  };
+
+  readonly getSelection = (): Selection => {
+    if (this.caret.anchor === null) {
+      return {
+        start: null,
+        end: { x: this.caret.x, y: this.caret.y },
+      };
+    }
+
+    let start = { ...this.caret.anchor };
+    let end = { x: this.caret.x, y: this.caret.y };
+
+    if (start.y > end.y) {
+      return {
+        start: end,
+        end: start,
+      };
+    }
+
+    if (start.y === end.y && start.x > end.x) {
+      return {
+        start: end,
+        end: start,
+      };
+    }
+
+    return { start, end };
   };
 
   private markLine = (i: number): void => {
@@ -66,26 +95,67 @@ export class CanvasBuffer {
     }
   };
 
+  private markLinesBetween = (i1: number, i2: number): void => {
+    if (i1 > i2) {
+      console.warn("Expected i1 to be bigger or equal to i2");
+      return;
+    }
+
+    for (let i = i1; i < i2; i++) {
+      const line = this.getLine(i);
+
+      if (!line) {
+        console.warn("Expected line");
+        break;
+      }
+
+      line.dirty = true;
+    }
+  };
+
   // PRIMITIVES
 
-  readonly jumpCaret = (position: Partial<Position>): void => {
+  readonly jumpCaret = (position: Partial<Position>, extend = false): void => {
     const { x = this.caret.x, y = this.caret.y } = position;
 
     this.markLine(this.caret.y);
+
+    if (extend) {
+      if (this.caret.anchor === null) {
+        this.caret.anchor = {
+          x: this.caret.x,
+          y: this.caret.y,
+        };
+      }
+    } else {
+      if (this.caret.anchor !== null) {
+        const { start, end } = this.getSelection();
+        this.markLinesBetween(start!.y, end.y + 1);
+        this.caret.anchor = null;
+      }
+    }
 
     this.caret.x = Math.max(0, x);
     this.caret.y = Math.min(this.lines.length - 1, Math.max(0, y));
 
     this.markLine(this.caret.y);
+
+    const { start, end } = this.getSelection();
+    if (start) {
+      this.markLinesBetween(start.y, end.y + 1);
+    }
   };
 
-  readonly moveCaret = (position: Partial<Position>): void => {
+  readonly moveCaret = (position: Partial<Position>, extend = false): void => {
     const { x = 0, y = 0 } = position;
 
-    this.jumpCaret({
-      x: this.caret.x + x,
-      y: this.caret.y + y,
-    });
+    this.jumpCaret(
+      {
+        x: this.caret.x + x,
+        y: this.caret.y + y,
+      },
+      extend,
+    );
   };
 
   readonly spliceLine = (
@@ -130,8 +200,18 @@ export type Position = {
   y: number;
 };
 
+export type Caret = {
+  anchor: Position | null;
+} & Position;
+
+export type Selection = {
+  start: Position | null;
+  end: Position;
+};
+
 export type BufferPayload = {
   lines: BufferLine[];
-  caret: Position;
+  caret: Caret;
+  selection: Selection;
   border: Position;
 };

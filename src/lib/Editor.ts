@@ -5,6 +5,10 @@ import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 
+import type { Position } from "./canvas/CanvasBuffer";
+
+// BUG: caret selected/deselected lines may not be properly marked dirty if the selection jumps multiple lines in the opposite direction (for example with PageUp, PageDown keys or fast mouse movement)
+
 export class Editor {
   private buffer: CanvasBuffer;
   private renderer: CanvasRenderer;
@@ -18,7 +22,8 @@ export class Editor {
 
     window.addEventListener("keydown", this.handleKeyboard);
     window.addEventListener("wheel", this.handleWheel);
-    window.addEventListener("mousedown", this.handleMouse);
+    window.addEventListener("mousedown", this.handleMouseDown);
+    window.addEventListener("mouseup", this.handleMouseUp);
   }
 
   static getChord(event: KeyboardEvent): string {
@@ -46,7 +51,8 @@ export class Editor {
   readonly destroy = (): void => {
     window.removeEventListener("keydown", this.handleKeyboard);
     window.removeEventListener("wheel", this.handleWheel);
-    window.removeEventListener("mousedown", this.handleMouse);
+    window.removeEventListener("mousedown", this.handleMouseDown);
+    window.removeEventListener("mouseup", this.handleMouseUp);
   };
 
   readonly handleResize = (): void => {
@@ -155,48 +161,54 @@ export class Editor {
     switch (event.code) {
       case "ArrowLeft": {
         if (x > line.value.length) {
-          x = line.value.length;
+          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
+          const caret = this.buffer.getCaret();
+          x = caret.x;
+          y = caret.y;
         }
 
         if (x === 0 && above) {
-          this.buffer.moveCaret({ y: -1 });
-          this.buffer.jumpCaret({ x: above.value.length });
+          this.buffer.moveCaret({ y: -1 }, event.shiftKey);
+          this.buffer.jumpCaret({ x: above.value.length }, event.shiftKey);
           break;
         }
 
-        this.buffer.jumpCaret({ x: x - 1 });
+        this.buffer.jumpCaret({ x: x - 1 }, event.shiftKey);
         break;
       }
       case "ArrowRight": {
         if (x > line.value.length) {
-          x = line.value.length;
+          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
+          const caret = this.buffer.getCaret();
+          x = caret.x;
+          y = caret.y;
         }
 
         if (x === line.value.length && below) {
-          this.buffer.moveCaret({ y: 1 });
-          this.buffer.jumpCaret({ x: 0 });
+          this.buffer.moveCaret({ y: 1 }, event.shiftKey);
+          this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
           break;
         }
 
-        this.buffer.jumpCaret({ x: x + 1 });
+        this.buffer.jumpCaret({ x: x + 1 }, event.shiftKey);
         break;
       }
       case "ArrowUp": {
         if (!above) {
-          this.buffer.jumpCaret({ x: 0 });
+          this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
           break;
         }
 
-        this.buffer.moveCaret({ y: -1 });
+        this.buffer.moveCaret({ y: -1 }, event.shiftKey);
         break;
       }
       case "ArrowDown": {
         if (!below) {
-          this.buffer.jumpCaret({ x: line.value.length });
+          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
           break;
         }
 
-        this.buffer.moveCaret({ y: 1 });
+        this.buffer.moveCaret({ y: 1 }, event.shiftKey);
         break;
       }
       case "Backspace": {
@@ -241,24 +253,27 @@ export class Editor {
         break;
       }
       case "Home": {
-        this.buffer.jumpCaret({ x: 0 });
+        this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
         break;
       }
       case "End": {
-        this.buffer.jumpCaret({ x: line.value.length });
+        this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
         break;
       }
       case "PageUp": {
-        this.buffer.jumpCaret({ x: 0, y: 0 });
+        this.buffer.jumpCaret({ x: 0, y: 0 }, event.shiftKey);
         break;
       }
       case "PageDown": {
         const { lines } = this.buffer.payload;
 
-        this.buffer.jumpCaret({
-          x: lines[lines.length - 1].value.length,
-          y: lines.length - 1,
-        });
+        this.buffer.jumpCaret(
+          {
+            x: lines[lines.length - 1].value.length,
+            y: lines.length - 1,
+          },
+          event.shiftKey,
+        );
 
         break;
       }
@@ -289,20 +304,44 @@ export class Editor {
     this.renderer.dispatchRender(this.buffer.payload, true);
   };
 
-  private handleMouse = (event: MouseEvent): void => {
-    const { clientX: tx, clientY: ty } = event;
+  private handleMouseDown = (event: MouseEvent): void => {
+    const { x, y } = this.pixelsToPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+
+    this.buffer.jumpCaret({ x, y });
+    this.renderer.dispatchRender(this.buffer.payload);
+
+    window.addEventListener("mousemove", this.handleMouseMove);
+  };
+
+  private handleMouseUp = (): void => {
+    window.removeEventListener("mousemove", this.handleMouseMove);
+  };
+
+  private handleMouseMove = (event: MouseEvent): void => {
+    const { x, y } = this.pixelsToPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+
+    this.buffer.jumpCaret({ x, y }, true);
+    this.renderer.dispatchRender(this.buffer.payload);
+  };
+
+  // HELPERS
+
+  private pixelsToPosition = (position: Position): Position => {
+    const { x, y } = position;
     const { x: sx, y: sy } = this.renderer.getScroll();
     const { cellWidth, cellHeight, gutterEnd } = this.renderer.getLayout();
-    let x = tx - gutterEnd;
-    let y = ty;
+    let tx = x - gutterEnd;
+    let ty = y;
 
-    x = Math.round(x / cellWidth - 1.5);
-    y = Math.floor(y / cellHeight);
+    tx = Math.round(tx / cellWidth - 1.5);
+    ty = Math.floor(ty / cellHeight);
 
-    this.buffer.jumpCaret({
-      x: x + sx,
-      y: y + sy,
-    });
-    this.renderer.dispatchRender(this.buffer.payload);
+    return { x: tx + sx, y: ty + sy };
   };
 }
