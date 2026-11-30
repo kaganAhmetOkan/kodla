@@ -210,13 +210,8 @@ export class CanvasBuffer {
   // OPERATIONS
 
   readonly clampCaretToLineEnd = (extend = false): Caret => {
-    const { x, y } = this.getCaret();
-    const line = this.getLine(y);
-
-    if (!line) {
-      console.warn("Expected line");
-      return this.getCaret();
-    }
+    const { x } = this.getCaret();
+    const line = this.getCaretLine();
 
     if (x > line.value.length) {
       this.jumpCaret({ x: line.value.length }, extend);
@@ -256,12 +251,7 @@ export class CanvasBuffer {
 
   readonly insertNewline = (): void => {
     const { x, y } = this.getCaret();
-    const line = this.getLine(y);
-
-    if (!line) {
-      console.warn("Expected line");
-      return;
-    }
+    const line = this.getCaretLine();
 
     const left = line.value.substring(0, x);
     const right = line.value.substring(x);
