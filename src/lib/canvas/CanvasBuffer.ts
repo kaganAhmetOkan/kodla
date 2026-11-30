@@ -83,7 +83,6 @@ export class CanvasBuffer {
   };
 
   readonly getCaretLine = (): BufferLine => {
-    // TODO: replace plain getLine(caret.y) methods
     const { y } = this.getCaret();
     const line = this.getLine(y);
 
@@ -224,10 +223,6 @@ export class CanvasBuffer {
     const { x, y } = this.getCaret();
     const lines = text.split("\n");
 
-    if (lines.length === 0) {
-      return;
-    }
-
     if (lines.length === 1) {
       this.spliceString(y, x, 0, text);
       this.moveCaret({ x: text.length });
@@ -245,7 +240,7 @@ export class CanvasBuffer {
         this.spliceLine(y + 1, 0, ...lines);
       }
 
-      this.moveCaret({ x: last.length, y: lines.length + 1 });
+      this.jumpCaret({ x: last.length, y: y + lines.length + 1 });
     }
   };
 

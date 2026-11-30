@@ -60,6 +60,8 @@ export class Editor {
   };
 
   private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
+    event.preventDefault();
+
     const chord = Editor.getChord(event);
     let full = false;
 
@@ -74,7 +76,6 @@ export class Editor {
         full = true;
       }
     } else if (event.key.length === 1) {
-      event.preventDefault();
       this.buffer.deleteSelection();
       this.buffer.clampCaretToLineEnd();
       this.buffer.insertText(event.key);
@@ -136,23 +137,27 @@ export class Editor {
       return false;
     }
 
-    await toast.promise(
-      async () => {
-        const contents = await invoke("read_file", { path });
-        if (typeof contents !== "string") {
-          return Promise.reject("Expected string");
-        }
+    try {
+      await toast.promise(
+        async () => {
+          const contents = await invoke("read_file", { path });
+          if (typeof contents !== "string") {
+            return Promise.reject("Expected string");
+          }
 
-        this.path = path;
-        this.buffer.source = contents.split("\n");
-        this.renderer.jumpScroll({ x: 0, y: 0 });
-      },
-      {
-        loading: "Opening...",
-        error: "Failed to open file!",
-        success: "Opened.",
-      },
-    );
+          this.path = path;
+          this.buffer.source = contents.split("\n");
+          this.renderer.jumpScroll({ x: 0, y: 0 });
+        },
+        {
+          loading: "Opening...",
+          error: "Failed to open file!",
+          success: "Opened.",
+        },
+      );
+    } catch {
+      return false;
+    }
 
     return true;
   };
@@ -175,17 +180,21 @@ export class Editor {
       this.path = path;
     }
 
-    await toast.promise(
-      async () => {
-        const contents = this.buffer.source.join("\n");
-        await invoke("write_file", { path: this.path, contents });
-      },
-      {
-        loading: "Saving...",
-        error: "Failed to save file!",
-        success: "Saved.",
-      },
-    );
+    try {
+      await toast.promise(
+        async () => {
+          const contents = this.buffer.source.join("\n");
+          await invoke("write_file", { path: this.path, contents });
+        },
+        {
+          loading: "Saving...",
+          error: "Failed to save file!",
+          success: "Saved.",
+        },
+      );
+    } catch {
+      return false;
+    }
 
     return false;
   };
@@ -269,7 +278,12 @@ export class Editor {
 
   private pageDown: EditorCommand = (event) => {
     const lineCount = this.buffer.lineCount;
-    const line = this.buffer.getLine(lineCount - 1)!;
+    const line = this.buffer.getLine(lineCount - 1);
+
+    if (!line) {
+      throw new Error("Expected line");
+    }
+
     this.buffer.jumpCaret(
       {
         x: line.value.length,
