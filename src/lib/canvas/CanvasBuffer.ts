@@ -78,6 +78,17 @@ export class CanvasBuffer {
     return { start, end };
   };
 
+  readonly getCaretLine = (): BufferLine => {
+    const { y } = this.getCaret();
+    const line = this.getLine(y);
+
+    if (!line) {
+      throw new Error("Expected caret line");
+    }
+
+    return line;
+  };
+
   private markLine = (i: number): void => {
     const line = this.getLine(i);
 
@@ -115,7 +126,7 @@ export class CanvasBuffer {
 
   // PRIMITIVES
 
-  readonly jumpCaret = (position: Partial<Position>, extend = false): void => {
+  readonly jumpCaret = (position: Partial<Position>, extend = false): Caret => {
     const { x = this.caret.x, y = this.caret.y } = position;
 
     this.markLine(this.caret.y);
@@ -144,12 +155,14 @@ export class CanvasBuffer {
     if (start) {
       this.markLinesBetween(start.y, end.y + 1);
     }
+
+    return this.getCaret();
   };
 
-  readonly moveCaret = (position: Partial<Position>, extend = false): void => {
+  readonly moveCaret = (position: Partial<Position>, extend = false): Caret => {
     const { x = 0, y = 0 } = position;
 
-    this.jumpCaret(
+    return this.jumpCaret(
       {
         x: this.caret.x + x,
         y: this.caret.y + y,
@@ -188,6 +201,177 @@ export class CanvasBuffer {
     line.value = left + insert + right;
     line.dirty = true;
   };
+
+  // OPERATIONS
+
+  readonly clampCaretToLineEnd = (extend = false): Caret => {
+    const { x, y } = this.getCaret();
+    const line = this.getLine(y);
+
+    if (!line) {
+      console.warn("Expected line");
+      return this.getCaret();
+    }
+
+    if (x > line.value.length) {
+      this.jumpCaret({ x: line.value.length }, extend);
+    }
+
+    return this.getCaret();
+  };
+
+  readonly insertText = (text: string): void => {
+    const { x, y } = this.getCaret();
+
+    this.spliceString(y, x, 0, text);
+    this.moveCaret({ x: text.length });
+  };
+
+  readonly insertNewline = (): void => {
+    const { x, y } = this.getCaret();
+    const line = this.getLine(y);
+
+    if (!line) {
+      console.warn("Expected line");
+      return;
+    }
+
+    const left = line.value.substring(0, x);
+    const right = line.value.substring(x);
+
+    this.spliceLine(y, 1, left, right);
+    this.moveCaret({ y: 1 });
+    this.jumpCaret({ x: 0 });
+  };
+
+  readonly pushCaret = (direction: Direction, extend = false): Caret => {
+    if (direction === "left" || direction === "right") {
+      this.clampCaretToLineEnd(extend);
+    }
+
+    const { x, y } = this.getCaret();
+    const line = this.getCaretLine();
+    const above = this.getLine(y - 1);
+    const below = this.getLine(y + 1);
+
+    switch (direction) {
+      case "left": {
+        if (x === 0 && above) {
+          this.moveCaret({ y: -1 }, extend);
+          this.jumpCaret({ x: above.value.length }, extend);
+          break;
+        }
+
+        this.moveCaret({ x: -1 }, extend);
+        break;
+      }
+      case "right": {
+        if (x === line.value.length && below) {
+          this.moveCaret({ y: 1 }, extend);
+          this.jumpCaret({ x: 0 }, extend);
+          break;
+        }
+
+        this.moveCaret({ x: 1 }, extend);
+        break;
+      }
+      case "up": {
+        if (above) {
+          this.moveCaret({ y: -1 }, extend);
+        } else {
+          this.jumpCaret({ x: 0 }, extend);
+        }
+
+        break;
+      }
+      case "down": {
+        if (below) {
+          this.moveCaret({ y: 1 }, extend);
+        } else {
+          this.jumpCaret({ x: line.value.length }, extend);
+        }
+
+        break;
+      }
+    }
+
+    return this.getCaret();
+  };
+
+  readonly deleteSelection = (): boolean => {
+    const { start, end } = this.getSelection();
+
+    if (!start) {
+      return false;
+    }
+
+    if (start.y === end.y) {
+      this.spliceString(start.y, start.x, end.x - start.x);
+    } else {
+      const startLine = this.getLine(start.y);
+      const endLine = this.getLine(end.y);
+
+      if (!startLine || !endLine) {
+        console.warn("Expected start and end lines");
+        return false;
+      }
+
+      startLine.value = startLine.value.substring(0, start.x);
+      endLine.value = endLine.value.substring(end.x);
+
+      this.spliceLine(
+        start.y - 1,
+        end.y - start.y + 1,
+        startLine.value + endLine.value,
+      );
+    }
+
+    this.jumpCaret({ x: start.x, y: start.y });
+    return true;
+  };
+
+  readonly deleteBackward = (deleteCount = 1): void => {
+    if (deleteCount < 1) {
+      console.warn("Expected deleteCount to be greater than 0");
+      return;
+    }
+
+    const { x, y } = this.getCaret();
+    const above = this.getLine(y - 1);
+
+    if (x === 0 && above) {
+      const left = above.value;
+      const right = this.getCaretLine().value;
+
+      this.moveCaret({ y: -deleteCount });
+      this.jumpCaret({ x: above.value.length });
+      this.spliceLine(y - 1, 2, left + right);
+      return;
+    }
+
+    this.spliceString(y, x - 1, deleteCount);
+    this.moveCaret({ x: -1 });
+  };
+
+  readonly deleteForward = (deleteCount = 1): void => {
+    if (deleteCount < 1) {
+      console.warn("Expected deleteCount to be greater than 0");
+    }
+
+    const { x, y } = this.getCaret();
+    const line = this.getCaretLine();
+    const below = this.getLine(y + 1);
+
+    if (x === line.value.length && below) {
+      const left = line.value;
+      const right = below.value;
+
+      this.spliceLine(y, 2, left + right);
+      return;
+    }
+
+    this.spliceString(y, x, deleteCount);
+  };
 }
 
 export type BufferLine = {
@@ -215,3 +399,5 @@ export type BufferPayload = {
   selection: Selection;
   border: Position;
 };
+
+export type Direction = "left" | "right" | "up" | "down";

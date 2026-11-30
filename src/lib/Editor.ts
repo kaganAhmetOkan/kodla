@@ -63,9 +63,6 @@ export class Editor {
     const chord = Editor.getChord(event);
     let { x, y } = this.buffer.getCaret();
     const line = this.buffer.getLine(y);
-    const above = this.buffer.getLine(y - 1);
-    const below = this.buffer.getLine(y + 1);
-    const { start, end } = this.buffer.getSelection();
 
     if (!line) {
       throw new Error("Expected caret line");
@@ -161,196 +158,45 @@ export class Editor {
 
     switch (event.code) {
       case "ArrowLeft": {
-        if (x > line.value.length) {
-          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-          const caret = this.buffer.getCaret();
-          x = caret.x;
-          y = caret.y;
-        }
-
-        if (x === 0 && above) {
-          this.buffer.moveCaret({ y: -1 }, event.shiftKey);
-          this.buffer.jumpCaret({ x: above.value.length }, event.shiftKey);
-          break;
-        }
-
-        this.buffer.jumpCaret({ x: x - 1 }, event.shiftKey);
+        this.buffer.pushCaret("left");
         break;
       }
       case "ArrowRight": {
-        if (x > line.value.length) {
-          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-          const caret = this.buffer.getCaret();
-          x = caret.x;
-          y = caret.y;
-        }
-
-        if (x === line.value.length && below) {
-          this.buffer.moveCaret({ y: 1 }, event.shiftKey);
-          this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
-          break;
-        }
-
-        this.buffer.jumpCaret({ x: x + 1 }, event.shiftKey);
+        this.buffer.pushCaret("right");
         break;
       }
       case "ArrowUp": {
-        if (!above) {
-          this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
-          break;
-        }
-
-        this.buffer.moveCaret({ y: -1 }, event.shiftKey);
+        this.buffer.pushCaret("up");
         break;
       }
       case "ArrowDown": {
-        if (!below) {
-          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-          break;
-        }
-
-        this.buffer.moveCaret({ y: 1 }, event.shiftKey);
+        this.buffer.pushCaret("down");
         break;
       }
       case "Backspace": {
-        if (x > line.value.length) {
-          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-          const caret = this.buffer.getCaret();
-          x = caret.x;
-          y = caret.y;
-        }
+        this.buffer.clampCaretToLineEnd();
 
-        if (start) {
-          if (start.y === end.y) {
-            this.buffer.spliceString(start.y, start.x, end.x - start.x);
-          } else {
-            const startLine = this.buffer.getLine(start.y);
-            const endLine = this.buffer.getLine(end.y);
-
-            if (!startLine || !endLine) {
-              console.warn("Expected start and end lines");
-              break;
-            }
-
-            startLine.value = startLine.value.substring(0, start.x);
-            startLine.dirty = true;
-            endLine.value = endLine.value.substring(end.x);
-
-            this.buffer.spliceLine(
-              start.y,
-              end.y - start.y + 1,
-              startLine.value + endLine.value,
-            );
-          }
-
-          this.buffer.jumpCaret({ x: start.x, y: start.y });
+        if (this.buffer.deleteSelection()) {
           break;
         }
 
-        if (x === 0 && above) {
-          const left = above.value;
-          const right = line.value;
-
-          this.buffer.moveCaret({ y: -1 });
-          this.buffer.jumpCaret({ x: above.value.length });
-          this.buffer.spliceLine(y - 1, 2, left + right);
-          break;
-        }
-
-        this.buffer.spliceString(y, x - 1, 1);
-        this.buffer.moveCaret({ x: -1 });
+        this.buffer.deleteBackward();
         break;
       }
       case "Delete": {
-        if (x > line.value.length) {
-          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-          const caret = this.buffer.getCaret();
-          x = caret.x;
-          y = caret.y;
-        }
+        this.buffer.clampCaretToLineEnd();
 
-        if (start) {
-          if (start.y === end.y) {
-            this.buffer.spliceString(start.y, start.x, end.x - start.x);
-          } else {
-            const startLine = this.buffer.getLine(start.y);
-            const endLine = this.buffer.getLine(end.y);
-
-            if (!startLine || !endLine) {
-              console.warn("Expected start and end lines");
-              break;
-            }
-
-            startLine.value = startLine.value.substring(0, start.x);
-            startLine.dirty = true;
-            endLine.value = endLine.value.substring(end.x);
-
-            this.buffer.spliceLine(
-              start.y,
-              end.y - start.y + 1,
-              startLine.value + endLine.value,
-            );
-          }
-
-          this.buffer.jumpCaret({ x: start.x, y: start.y });
+        if (this.buffer.deleteSelection()) {
           break;
         }
 
-        if (x >= line.value.length && below) {
-          const left = line.value;
-          const right = below.value;
-
-          this.buffer.jumpCaret({ x: line.value.length });
-          this.buffer.spliceLine(y, 2, left + right);
-          break;
-        }
-
-        this.buffer.spliceString(y, x, 1);
+        this.buffer.deleteForward();
         break;
       }
       case "Enter": {
-        if (x > line.value.length) {
-          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-          const caret = this.buffer.getCaret();
-          x = caret.x;
-          y = caret.y;
-        }
-
-        if (start) {
-          if (start.y === end.y) {
-            this.buffer.spliceString(start.y, start.x, end.x - start.x);
-          } else {
-            const startLine = this.buffer.getLine(start.y);
-            const endLine = this.buffer.getLine(end.y);
-
-            if (!startLine || !endLine) {
-              console.warn("Expected start and end lines");
-              break;
-            }
-
-            startLine.value = startLine.value.substring(0, start.x);
-            startLine.dirty = true;
-            endLine.value = endLine.value.substring(end.x);
-
-            this.buffer.spliceLine(
-              start.y,
-              end.y - start.y + 1,
-              startLine.value + endLine.value,
-            );
-          }
-
-          this.buffer.jumpCaret({ x: start.x, y: start.y });
-          const caret = this.buffer.getCaret();
-          x = caret.x;
-          y = caret.y;
-        }
-
-        const left = line.value.substring(0, x);
-        const right = line.value.substring(x);
-
-        this.buffer.spliceLine(y, 1, left, right);
-        this.buffer.moveCaret({ y: 1 });
-        this.buffer.jumpCaret({ x: 0 });
+        this.buffer.clampCaretToLineEnd();
+        this.buffer.deleteSelection();
+        this.buffer.insertNewline();
         break;
       }
       case "Home": {
@@ -380,8 +226,8 @@ export class Editor {
       }
       default: {
         if (event.key.length === 1) {
-          this.buffer.spliceString(y, x, 0, event.key);
-          this.buffer.moveCaret({ x: 1 });
+          this.buffer.clampCaretToLineEnd();
+          this.buffer.insertText(event.key);
         } else {
           return;
         }
