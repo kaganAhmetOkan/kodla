@@ -65,6 +65,7 @@ export class Editor {
     const line = this.buffer.getLine(y);
     const above = this.buffer.getLine(y - 1);
     const below = this.buffer.getLine(y + 1);
+    const { start, end } = this.buffer.getSelection();
 
     if (!line) {
       throw new Error("Expected caret line");
@@ -213,7 +214,37 @@ export class Editor {
       }
       case "Backspace": {
         if (x > line.value.length) {
-          x = line.value.length;
+          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
+          const caret = this.buffer.getCaret();
+          x = caret.x;
+          y = caret.y;
+        }
+
+        if (start) {
+          if (start.y === end.y) {
+            this.buffer.spliceString(start.y, start.x, end.x - start.x);
+          } else {
+            const startLine = this.buffer.getLine(start.y);
+            const endLine = this.buffer.getLine(end.y);
+
+            if (!startLine || !endLine) {
+              console.warn("Expected start and end lines");
+              break;
+            }
+
+            startLine.value = startLine.value.substring(0, start.x);
+            startLine.dirty = true;
+            endLine.value = endLine.value.substring(end.x);
+
+            this.buffer.spliceLine(
+              start.y,
+              end.y - start.y + 1,
+              startLine.value + endLine.value,
+            );
+          }
+
+          this.buffer.jumpCaret({ x: start.x, y: start.y });
+          break;
         }
 
         if (x === 0 && above) {
@@ -231,6 +262,40 @@ export class Editor {
         break;
       }
       case "Delete": {
+        if (x > line.value.length) {
+          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
+          const caret = this.buffer.getCaret();
+          x = caret.x;
+          y = caret.y;
+        }
+
+        if (start) {
+          if (start.y === end.y) {
+            this.buffer.spliceString(start.y, start.x, end.x - start.x);
+          } else {
+            const startLine = this.buffer.getLine(start.y);
+            const endLine = this.buffer.getLine(end.y);
+
+            if (!startLine || !endLine) {
+              console.warn("Expected start and end lines");
+              break;
+            }
+
+            startLine.value = startLine.value.substring(0, start.x);
+            startLine.dirty = true;
+            endLine.value = endLine.value.substring(end.x);
+
+            this.buffer.spliceLine(
+              start.y,
+              end.y - start.y + 1,
+              startLine.value + endLine.value,
+            );
+          }
+
+          this.buffer.jumpCaret({ x: start.x, y: start.y });
+          break;
+        }
+
         if (x >= line.value.length && below) {
           const left = line.value;
           const right = below.value;
@@ -244,6 +309,42 @@ export class Editor {
         break;
       }
       case "Enter": {
+        if (x > line.value.length) {
+          this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
+          const caret = this.buffer.getCaret();
+          x = caret.x;
+          y = caret.y;
+        }
+
+        if (start) {
+          if (start.y === end.y) {
+            this.buffer.spliceString(start.y, start.x, end.x - start.x);
+          } else {
+            const startLine = this.buffer.getLine(start.y);
+            const endLine = this.buffer.getLine(end.y);
+
+            if (!startLine || !endLine) {
+              console.warn("Expected start and end lines");
+              break;
+            }
+
+            startLine.value = startLine.value.substring(0, start.x);
+            startLine.dirty = true;
+            endLine.value = endLine.value.substring(end.x);
+
+            this.buffer.spliceLine(
+              start.y,
+              end.y - start.y + 1,
+              startLine.value + endLine.value,
+            );
+          }
+
+          this.buffer.jumpCaret({ x: start.x, y: start.y });
+          const caret = this.buffer.getCaret();
+          x = caret.x;
+          y = caret.y;
+        }
+
         const left = line.value.substring(0, x);
         const right = line.value.substring(x);
 
