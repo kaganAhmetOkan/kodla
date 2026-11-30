@@ -61,181 +61,29 @@ export class Editor {
 
   private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
     const chord = Editor.getChord(event);
-    let { x, y } = this.buffer.getCaret();
-    const line = this.buffer.getLine(y);
+    let full = false;
 
-    if (!line) {
-      throw new Error("Expected caret line");
-    }
-
-    switch (chord) {
-      case "Ctrl::KeyO": {
-        const path = await open();
-
-        if (!path) {
-          console.warn("Expected path");
-          return;
-        }
-
-        const contents = await invoke("read_file", { path });
-
-        if (typeof contents !== "string") {
-          console.warn("Expected string");
-          return;
-        }
-
-        this.path = path;
-        this.buffer.source = contents.split("\n");
-        this.renderer.jumpScroll({ x: 0, y: 0 });
-        this.renderer.dispatchRender(this.buffer.payload, true);
-        return;
+    const shortcut = this.keymap[chord];
+    const command = this.keymap[event.code];
+    if (shortcut) {
+      if (await shortcut(event)) {
+        full = true;
       }
-      case "Ctrl::KeyN": {
-        this.path = null;
-        this.buffer.source = [""];
-        this.renderer.jumpScroll({ x: 0, y: 0 });
-        this.renderer.dispatchRender(this.buffer.payload, true);
-        return;
+    } else if (command) {
+      if (await command(event)) {
+        full = true;
       }
-      case "Ctrl::KeyS": {
-        toast.promise(
-          async () => {
-            if (this.path === null) {
-              const path = await save();
-
-              if (path === null) {
-                console.warn("Expected path");
-                Promise.reject();
-              }
-
-              this.path = path;
-            }
-
-            const contents = this.buffer.source.join("\n");
-            await invoke("write_file", { path: this.path, contents });
-          },
-          {
-            loading: "Saving...",
-            error: "Failed to save!",
-            success: "Saved.",
-          },
-        );
-
-        return;
-      }
-      case "Ctrl::Shift::KeyS": {
-        toast.promise(
-          async () => {
-            const path = await save();
-
-            if (path === null) {
-              console.warn("Expected path");
-              Promise.reject();
-            }
-
-            this.path = path;
-
-            const contents = this.buffer.source.join("\n");
-            await invoke("write_file", { path: this.path, contents });
-          },
-          {
-            loading: "Saving...",
-            error: "Failed to save!",
-            success: "Saved.",
-          },
-        );
-
-        return;
-      }
-      case "Ctrl::KeyV": {
-        const insert = await readText();
-        this.buffer.spliceString(y, x, 0, insert);
-        this.buffer.moveCaret({ x: insert.length });
-        this.renderer.dispatchRender(this.buffer.payload);
-        return;
-      }
-    }
-
-    switch (event.code) {
-      case "ArrowLeft": {
-        this.buffer.pushCaret("left");
-        break;
-      }
-      case "ArrowRight": {
-        this.buffer.pushCaret("right");
-        break;
-      }
-      case "ArrowUp": {
-        this.buffer.pushCaret("up");
-        break;
-      }
-      case "ArrowDown": {
-        this.buffer.pushCaret("down");
-        break;
-      }
-      case "Backspace": {
-        this.buffer.clampCaretToLineEnd();
-
-        if (this.buffer.deleteSelection()) {
-          break;
-        }
-
-        this.buffer.deleteBackward();
-        break;
-      }
-      case "Delete": {
-        this.buffer.clampCaretToLineEnd();
-
-        if (this.buffer.deleteSelection()) {
-          break;
-        }
-
-        this.buffer.deleteForward();
-        break;
-      }
-      case "Enter": {
-        this.buffer.clampCaretToLineEnd();
-        this.buffer.deleteSelection();
-        this.buffer.insertNewline();
-        break;
-      }
-      case "Home": {
-        this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
-        break;
-      }
-      case "End": {
-        this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
-        break;
-      }
-      case "PageUp": {
-        this.buffer.jumpCaret({ x: 0, y: 0 }, event.shiftKey);
-        break;
-      }
-      case "PageDown": {
-        const { lines } = this.buffer.payload;
-
-        this.buffer.jumpCaret(
-          {
-            x: lines[lines.length - 1].value.length,
-            y: lines.length - 1,
-          },
-          event.shiftKey,
-        );
-
-        break;
-      }
-      default: {
-        if (event.key.length === 1) {
-          this.buffer.clampCaretToLineEnd();
-          this.buffer.insertText(event.key);
-        } else {
-          return;
-        }
-      }
+    } else if (event.key.length === 1) {
+      this.buffer.insertText(event.key);
+    } else {
+      return;
     }
 
     const payload = this.buffer.payload;
-    const full = this.renderer.syncScroll(payload.caret);
+    if (this.renderer.syncScroll(payload.caret)) {
+      full = true;
+    }
+
     this.renderer.dispatchRender(payload, full);
   };
 
@@ -277,6 +125,189 @@ export class Editor {
     this.renderer.dispatchRender(this.buffer.payload);
   };
 
+  // COMMANDS
+
+  private openFile: EditorCommand = () =>
+    toast.promise(
+      async () => {
+        const path = await open();
+        if (!path) {
+          return Promise.reject("Expected path");
+        }
+
+        const contents = await invoke("read_file", { path });
+        if (typeof contents !== "string") {
+          return Promise.reject("Expected string");
+        }
+
+        this.path = path;
+        this.buffer.source = contents.split("\n");
+        this.renderer.jumpScroll({ x: 0, y: 0 });
+        return true;
+      },
+      {
+        loading: "Opening file...",
+        error: "Failed to open file!",
+        success: "File opened.",
+      },
+    );
+
+  private openNewFile: EditorCommand = () =>
+    toast.promise(
+      async () => {
+        this.path = null;
+        this.buffer.source = [""];
+        this.renderer.jumpScroll({ x: 0, y: 0 });
+        return true;
+      },
+      {
+        loading: "Opening new file...",
+        error: "Failed to open new file!",
+        success: "Opened new file.",
+      },
+    );
+
+  private saveFile: EditorCommand = () =>
+    toast.promise(
+      async () => {
+        if (this.path === null) {
+          const path = await save();
+
+          if (path === null) {
+            return Promise.reject("Expected path");
+          }
+
+          this.path = path;
+        }
+
+        const contents = this.buffer.source.join("\n");
+        await invoke("write_file", { path: this.path, contents });
+        return false;
+      },
+      {
+        loading: "Saving...",
+        error: "Failed to save!",
+        success: "Saved.",
+      },
+    );
+
+  private saveFileAs: EditorCommand = () =>
+    toast.promise(
+      async () => {
+        const path = await save();
+
+        if (path === null) {
+          return Promise.reject("Expected path");
+        }
+
+        this.path = path;
+
+        const contents = this.buffer.source.join("\n");
+        await invoke("write_file", { path: this.path, contents });
+        return false;
+      },
+      {
+        loading: "Saving...",
+        error: "Failed to save!",
+        success: "Saved.",
+      },
+    );
+
+  private pasteText: EditorCommand = async () => {
+    // BUG: we are not accounting for new lines in the text or handling selection
+    const text = await readText();
+    this.buffer.insertText(text);
+    return false;
+  };
+
+  private moveLeft: EditorCommand = (event) => {
+    this.buffer.pushCaret("left", event.shiftKey);
+    return false;
+  };
+
+  private moveRight: EditorCommand = (event) => {
+    this.buffer.pushCaret("right", event.shiftKey);
+    return false;
+  };
+
+  private moveUp: EditorCommand = (event) => {
+    this.buffer.pushCaret("up", event.shiftKey);
+    return false;
+  };
+
+  private moveDown: EditorCommand = (event) => {
+    this.buffer.pushCaret("down", event.shiftKey);
+    return false;
+  };
+
+  private backspace: EditorCommand = () => {
+    this.buffer.clampCaretToLineEnd();
+    if (this.buffer.deleteSelection()) return false;
+    this.buffer.deleteBackward();
+    return false;
+  };
+
+  private delete: EditorCommand = () => {
+    this.buffer.clampCaretToLineEnd();
+    if (this.buffer.deleteSelection()) return false;
+    this.buffer.deleteForward();
+    return false;
+  };
+
+  private enter: EditorCommand = () => {
+    this.buffer.clampCaretToLineEnd();
+    this.buffer.deleteSelection();
+    this.buffer.insertNewline();
+    return false;
+  };
+
+  private home: EditorCommand = (event) => {
+    this.buffer.jumpCaret({ x: 0 }, event.shiftKey);
+    return false;
+  };
+
+  private end: EditorCommand = (event) => {
+    const line = this.buffer.getCaretLine();
+    this.buffer.jumpCaret({ x: line.value.length }, event.shiftKey);
+    return false;
+  };
+
+  private pageUp: EditorCommand = (event) => {
+    this.buffer.jumpCaret({ x: 0, y: 0 }, event.shiftKey);
+    return false;
+  };
+
+  private pageDown: EditorCommand = (event) => {
+    const { lines } = this.buffer.payload;
+    this.buffer.jumpCaret(
+      {
+        x: lines[lines.length - 1].value.length,
+        y: lines.length - 1,
+      },
+      event.shiftKey,
+    );
+    return false;
+  };
+
+  private keymap: Record<string, EditorCommand> = {
+    "Ctrl::KeyO": this.openFile,
+    "Ctrl::KeyN": this.openNewFile,
+    "Ctrl::KeyS": this.saveFile,
+    "Ctrl::Shift::KeyS": this.saveFileAs,
+    "Ctrl::KeyV": this.pasteText,
+    ArrowLeft: this.moveLeft,
+    ArrowRight: this.moveRight,
+    ArrowUp: this.moveUp,
+    ArrowDown: this.moveDown,
+    Backspace: this.backspace,
+    Delete: this.delete,
+    Enter: this.enter,
+    Home: this.home,
+    End: this.end,
+    PageUp: this.pageUp,
+    PageDown: this.pageDown,
+  };
+
   // HELPERS
 
   private pixelsToPosition = (position: Position): Position => {
@@ -292,3 +323,7 @@ export class Editor {
     return { x: tx + sx, y: ty + sy };
   };
 }
+
+export type EditorCommand = (
+  event: KeyboardEvent,
+) => boolean | Promise<boolean>;

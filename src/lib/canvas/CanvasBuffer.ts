@@ -79,6 +79,7 @@ export class CanvasBuffer {
   };
 
   readonly getCaretLine = (): BufferLine => {
+    // TODO: replace plain getLine(caret.y) methods
     const { y } = this.getCaret();
     const line = this.getLine(y);
 
