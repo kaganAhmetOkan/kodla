@@ -28,6 +28,10 @@ export class CanvasBuffer {
     };
   }
 
+  get lineCount(): number {
+    return this.lines.length;
+  }
+
   readonly cleanup = (): void => {
     for (const line of this.lines) {
       if (line.value.length > this.border.x) {
@@ -223,9 +227,31 @@ export class CanvasBuffer {
 
   readonly insertText = (text: string): void => {
     const { x, y } = this.getCaret();
+    const lines = text.split("\n");
 
-    this.spliceString(y, x, 0, text);
-    this.moveCaret({ x: text.length });
+    if (lines.length === 0) {
+      return;
+    }
+
+    if (lines.length === 1) {
+      this.spliceString(y, x, 0, text);
+      this.moveCaret({ x: text.length });
+    } else {
+      const line = this.getCaretLine();
+      const left = line.value.substring(0, x);
+      const right = line.value.substring(x);
+
+      const first = lines.shift()!;
+      const last = lines.pop()!;
+
+      this.spliceLine(y, 1, left + first, last + right);
+
+      if (lines.length > 0) {
+        this.spliceLine(y + 1, 0, ...lines);
+      }
+
+      this.moveCaret({ x: last.length, y: lines.length + 1 });
+    }
   };
 
   readonly insertNewline = (): void => {
@@ -321,7 +347,7 @@ export class CanvasBuffer {
       endLine.value = endLine.value.substring(end.x);
 
       this.spliceLine(
-        start.y - 1,
+        start.y,
         end.y - start.y + 1,
         startLine.value + endLine.value,
       );
@@ -331,12 +357,7 @@ export class CanvasBuffer {
     return true;
   };
 
-  readonly deleteBackward = (deleteCount = 1): void => {
-    if (deleteCount < 1) {
-      console.warn("Expected deleteCount to be greater than 0");
-      return;
-    }
-
+  readonly deleteBackward = (): void => {
     const { x, y } = this.getCaret();
     const above = this.getLine(y - 1);
 
@@ -344,21 +365,17 @@ export class CanvasBuffer {
       const left = above.value;
       const right = this.getCaretLine().value;
 
-      this.moveCaret({ y: -deleteCount });
+      this.moveCaret({ y: -1 });
       this.jumpCaret({ x: above.value.length });
       this.spliceLine(y - 1, 2, left + right);
       return;
     }
 
-    this.spliceString(y, x - 1, deleteCount);
+    this.spliceString(y, x - 1, 1);
     this.moveCaret({ x: -1 });
   };
 
-  readonly deleteForward = (deleteCount = 1): void => {
-    if (deleteCount < 1) {
-      console.warn("Expected deleteCount to be greater than 0");
-    }
-
+  readonly deleteForward = (): void => {
     const { x, y } = this.getCaret();
     const line = this.getCaretLine();
     const below = this.getLine(y + 1);
@@ -371,7 +388,7 @@ export class CanvasBuffer {
       return;
     }
 
-    this.spliceString(y, x, deleteCount);
+    this.spliceString(y, x, 1);
   };
 }
 
