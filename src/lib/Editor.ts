@@ -1,7 +1,7 @@
 import { CanvasBuffer } from "./canvas/CanvasBuffer";
 import { CanvasRenderer } from "./canvas/CanvasRenderer";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { readText } from "@tauri-apps/plugin-clipboard-manager";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 
@@ -60,7 +60,9 @@ export class Editor {
   };
 
   private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
-    event.preventDefault();
+    if (event.code !== "F5") {
+      event.preventDefault();
+    }
 
     const chord = Editor.getChord(event);
     let full = false;
@@ -219,6 +221,19 @@ export class Editor {
     return false;
   };
 
+  private copyText: EditorCommand = async () => {
+    const text = this.buffer.readSelection();
+    if (text) await writeText(text);
+    return false;
+  };
+
+  private cutText: EditorCommand = async (event) => {
+    this.copyText(event);
+    this.buffer.deleteSelection();
+    this.buffer.clampCaretToLineEnd();
+    return false;
+  };
+
   private moveLeft: EditorCommand = (event) => {
     this.buffer.pushCaret("left", event.shiftKey);
     return false;
@@ -257,6 +272,14 @@ export class Editor {
     this.buffer.deleteSelection();
     this.buffer.clampCaretToLineEnd();
     this.buffer.insertNewline();
+    return false;
+  };
+
+  private tab: EditorCommand = () => {
+    this.buffer.deleteSelection();
+    this.buffer.clampCaretToLineEnd();
+    let space = "  "; // HACK: hard-coded 2 space tab
+    this.buffer.insertText(space);
     return false;
   };
 
@@ -300,6 +323,8 @@ export class Editor {
     "Ctrl::KeyS": this.saveFile,
     "Ctrl::Shift::KeyS": this.saveFileAs,
     "Ctrl::KeyV": this.pasteText,
+    "Ctrl::KeyC": this.copyText,
+    "Ctrl::KeyX": this.cutText,
     ArrowLeft: this.moveLeft,
     ArrowRight: this.moveRight,
     ArrowUp: this.moveUp,
@@ -307,6 +332,7 @@ export class Editor {
     Backspace: this.backspace,
     Delete: this.delete,
     Enter: this.enter,
+    Tab: this.tab,
     Home: this.home,
     End: this.end,
     PageUp: this.pageUp,

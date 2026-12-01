@@ -310,6 +310,38 @@ export class CanvasBuffer {
     return this.getCaret();
   };
 
+  readonly readSelection = (): string => {
+    const { start, end } = this.getSelection();
+
+    if (!start) {
+      return "";
+    }
+
+    const startLine = this.getLine(start.y);
+    const endLine = this.getLine(end.y);
+
+    if (!startLine || !endLine) {
+      console.warn("Expected start and end lines");
+      return "";
+    }
+
+    if (start.y === end.y) {
+      return startLine.value.substring(start.x, end.x);
+    } else {
+      const texts: string[] = [];
+
+      texts.push(startLine.value.substring(start.x));
+
+      for (let i = start.y + 1; i < end.y; i++) {
+        texts.push(this.lines[i].value);
+      }
+
+      texts.push(endLine.value.substring(0, end.x));
+
+      return texts.join("\n");
+    }
+  };
+
   readonly deleteSelection = (): boolean => {
     const { start, end } = this.getSelection();
 
