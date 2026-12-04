@@ -78,8 +78,8 @@ export class Editor {
         full = true;
       }
     } else if (event.key.length === 1) {
-      this.buffer.deleteSelection();
       this.buffer.clampCaretToLineEnd();
+      this.buffer.deleteSelection();
       this.buffer.insertText(event.key);
     } else {
       return;
@@ -215,8 +215,8 @@ export class Editor {
 
   private pasteText: EditorCommand = async () => {
     const text = await readText();
-    this.buffer.deleteSelection();
     this.buffer.clampCaretToLineEnd();
+    this.buffer.deleteSelection();
     this.buffer.insertText(text);
     return false;
   };
@@ -228,9 +228,9 @@ export class Editor {
   };
 
   private cutText: EditorCommand = async (event) => {
-    this.copyText(event);
-    this.buffer.deleteSelection();
+    await this.copyText(event);
     this.buffer.clampCaretToLineEnd();
+    this.buffer.deleteSelection();
     return false;
   };
 
@@ -262,22 +262,22 @@ export class Editor {
   };
 
   private delete: EditorCommand = () => {
-    if (this.buffer.deleteSelection()) return false;
     this.buffer.clampCaretToLineEnd();
+    if (this.buffer.deleteSelection()) return false;
     this.buffer.deleteForward();
     return false;
   };
 
   private enter: EditorCommand = () => {
-    this.buffer.deleteSelection();
     this.buffer.clampCaretToLineEnd();
+    this.buffer.deleteSelection();
     this.buffer.insertNewline();
     return false;
   };
 
   private tab: EditorCommand = () => {
-    this.buffer.deleteSelection();
     this.buffer.clampCaretToLineEnd();
+    this.buffer.deleteSelection();
     let space = "  "; // HACK: hard-coded 2 space tab
     this.buffer.insertText(space);
     return false;

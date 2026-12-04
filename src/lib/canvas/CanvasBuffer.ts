@@ -208,12 +208,13 @@ export class CanvasBuffer {
 
   // OPERATIONS
 
-  readonly clampCaretToLineEnd = (extend = false): Caret => {
+  readonly clampCaretToLineEnd = (): Caret => {
     const { x } = this.getCaret();
     const line = this.getCaretLine();
+    const { start } = this.getSelection();
 
     if (x > line.value.length) {
-      this.jumpCaret({ x: line.value.length }, extend);
+      this.jumpCaret({ x: line.value.length }, !!start);
     }
 
     return this.getCaret();
@@ -258,7 +259,7 @@ export class CanvasBuffer {
 
   readonly pushCaret = (direction: Direction, extend = false): Caret => {
     if (direction === "left" || direction === "right") {
-      this.clampCaretToLineEnd(extend);
+      this.clampCaretToLineEnd();
     }
 
     const { x, y } = this.getCaret();
