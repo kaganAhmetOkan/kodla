@@ -179,11 +179,12 @@ export class CanvasBuffer {
     index: number,
     deleteCount: number,
     ...insert: string[]
-  ): void => {
+  ): string[] => {
     const lines = insert?.map((value) => ({ value, dirty: true }));
 
-    this.lines.splice(index, deleteCount, ...lines);
+    const deleted = this.lines.splice(index, deleteCount, ...lines);
     this.markLinesBelow(index + deleteCount - 1);
+    return deleted.map((line) => line.value);
   };
 
   readonly spliceString = (
@@ -191,19 +192,21 @@ export class CanvasBuffer {
     start: number,
     deleteCount: number,
     insert: string = "",
-  ): void => {
+  ): string => {
     const line = this.getLine(index);
 
     if (!line) {
       console.warn("Expected line");
-      return;
+      return "";
     }
 
     const left = line.value.substring(0, start);
     const right = line.value.substring(start + deleteCount);
+    const deleted = line.value.substring(start, start + deleteCount);
 
     line.value = left + insert + right;
     line.dirty = true;
+    return deleted;
   };
 
   // OPERATIONS
@@ -343,39 +346,40 @@ export class CanvasBuffer {
     }
   };
 
-  readonly deleteSelection = (): boolean => {
+  readonly deleteSelection = (): string => {
     const { start, end } = this.getSelection();
+    let text = "";
 
     if (!start) {
-      return false;
+      return "";
     }
 
     if (start.y === end.y) {
-      this.spliceString(start.y, start.x, end.x - start.x);
+      text = this.spliceString(start.y, start.x, end.x - start.x);
     } else {
       const startLine = this.getLine(start.y);
       const endLine = this.getLine(end.y);
 
       if (!startLine || !endLine) {
         console.warn("Expected start and end lines");
-        return false;
+        return "";
       }
 
       startLine.value = startLine.value.substring(0, start.x);
       endLine.value = endLine.value.substring(end.x);
 
-      this.spliceLine(
+      text = this.spliceLine(
         start.y,
         end.y - start.y + 1,
         startLine.value + endLine.value,
-      );
+      ).join("\n");
     }
 
     this.jumpCaret({ x: start.x, y: start.y });
-    return true;
+    return text;
   };
 
-  readonly deleteBackward = (): void => {
+  readonly deleteBackward = (): string => {
     const { x, y } = this.getCaret();
     const above = this.getLine(y - 1);
 
@@ -386,14 +390,14 @@ export class CanvasBuffer {
       this.moveCaret({ y: -1 });
       this.jumpCaret({ x: above.value.length });
       this.spliceLine(y - 1, 2, left + right);
-      return;
+      return "\n";
     }
 
-    this.spliceString(y, x - 1, 1);
     this.moveCaret({ x: -1 });
+    return this.spliceString(y, x - 1, 1);
   };
 
-  readonly deleteForward = (): void => {
+  readonly deleteForward = (): string => {
     const { x, y } = this.getCaret();
     const line = this.getCaretLine();
     const below = this.getLine(y + 1);
@@ -403,10 +407,10 @@ export class CanvasBuffer {
       const right = below.value;
 
       this.spliceLine(y, 2, left + right);
-      return;
+      return "\n";
     }
 
-    this.spliceString(y, x, 1);
+    return this.spliceString(y, x, 1);
   };
 }
 
