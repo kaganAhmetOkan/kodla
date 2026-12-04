@@ -5,13 +5,16 @@ import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 
-import type { Position } from "./canvas/CanvasBuffer";
+import type { Position, Selection } from "./canvas/CanvasBuffer";
 
 // BUG: caret selected/deselected lines may not be properly marked dirty if the selection jumps multiple lines in the opposite direction (for example with PageUp, PageDown keys or fast mouse movement)
 
 export class Editor {
   private buffer: CanvasBuffer;
   private renderer: CanvasRenderer;
+  private undoHistory: EditorChange[] = [];
+  private redoHistory: EditorChange[] = [];
+  private change: Partial<EditorChange> = {};
   private path: string | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -60,10 +63,6 @@ export class Editor {
   };
 
   private handleKeyboard = async (event: KeyboardEvent): Promise<void> => {
-    if (event.code !== "F5") {
-      event.preventDefault();
-    }
-
     const chord = Editor.getChord(event);
     let full = false;
 
@@ -78,12 +77,17 @@ export class Editor {
         full = true;
       }
     } else if (event.key.length === 1) {
-      this.buffer.clampCaretToLineEnd();
-      this.buffer.deleteSelection();
+      this.beginChange();
+
+      const selection = this.buffer.deleteSelection();
       this.buffer.insertText(event.key);
+
+      this.commitChange(event.key, selection);
     } else {
       return;
     }
+
+    event.preventDefault();
 
     const payload = this.buffer.payload;
     if (this.renderer.syncScroll(payload.caret)) {
@@ -148,6 +152,9 @@ export class Editor {
           }
 
           this.path = path;
+          this.undoHistory = [];
+          this.redoHistory = [];
+          this.change = {};
           this.buffer.source = contents.split("\n");
           this.renderer.jumpScroll({ x: 0, y: 0 });
         },
@@ -164,8 +171,11 @@ export class Editor {
     return true;
   };
 
-  private openNewFile: EditorCommand = async () => {
+  private openNewFile: EditorCommand = () => {
     this.path = null;
+    this.undoHistory = [];
+    this.redoHistory = [];
+    this.change = {};
     this.buffer.source = [""];
     this.renderer.jumpScroll({ x: 0, y: 0 });
     return true;
@@ -215,9 +225,12 @@ export class Editor {
 
   private pasteText: EditorCommand = async () => {
     const text = await readText();
-    this.buffer.clampCaretToLineEnd();
-    this.buffer.deleteSelection();
+    this.beginChange();
+
+    const selection = this.buffer.deleteSelection();
     this.buffer.insertText(text);
+
+    this.commitChange(text, selection);
     return false;
   };
 
@@ -229,8 +242,12 @@ export class Editor {
 
   private cutText: EditorCommand = async (event) => {
     await this.copyText(event);
-    this.buffer.clampCaretToLineEnd();
-    this.buffer.deleteSelection();
+
+    this.beginChange();
+
+    const selection = this.buffer.deleteSelection();
+
+    this.commitChange("", selection);
     return false;
   };
 
@@ -255,31 +272,53 @@ export class Editor {
   };
 
   private backspace: EditorCommand = () => {
-    if (this.buffer.deleteSelection()) return false;
-    this.buffer.clampCaretToLineEnd();
-    this.buffer.deleteBackward();
+    this.beginChange();
+
+    const selection = this.buffer.deleteSelection();
+    if (selection) {
+      this.commitChange("", selection);
+      return false;
+    }
+
+    const char = this.buffer.deleteBackward();
+
+    this.commitChange("", char);
     return false;
   };
 
   private delete: EditorCommand = () => {
-    this.buffer.clampCaretToLineEnd();
-    if (this.buffer.deleteSelection()) return false;
-    this.buffer.deleteForward();
+    this.beginChange();
+
+    const selection = this.buffer.deleteSelection();
+    if (selection) {
+      this.commitChange("", selection);
+      return false;
+    }
+
+    const char = this.buffer.deleteForward();
+
+    this.commitChange("", char);
     return false;
   };
 
   private enter: EditorCommand = () => {
-    this.buffer.clampCaretToLineEnd();
-    this.buffer.deleteSelection();
+    this.beginChange();
+
+    const selection = this.buffer.deleteSelection();
     this.buffer.insertNewline();
+
+    this.commitChange("\n", selection);
     return false;
   };
 
   private tab: EditorCommand = () => {
-    this.buffer.clampCaretToLineEnd();
-    this.buffer.deleteSelection();
+    this.beginChange();
+
+    const selection = this.buffer.deleteSelection();
     let space = "  "; // HACK: hard-coded 2 space tab
     this.buffer.insertText(space);
+
+    this.commitChange(space, selection);
     return false;
   };
 
@@ -341,6 +380,43 @@ export class Editor {
 
   // HELPERS
 
+  private beginChange = (): void => {
+    this.buffer.clampCaretToLineEnd();
+
+    const { x, y } = this.buffer.getCaret();
+    this.change = {
+      before: { x, y },
+      selection: this.buffer.getSelection(),
+    };
+  };
+
+  private commitChange = (inserted = "", deleted = ""): void => {
+    if (!this.change.before) {
+      console.warn("Expected before, did you forget to call beginChange?");
+      return;
+    }
+
+    const { x, y } = this.buffer.getCaret();
+    this.undoHistory.push({
+      after: { x, y },
+      before: this.change.before,
+      deleted,
+      inserted,
+      selection: this.change.selection,
+    });
+
+    // HACK: hard-coded history length
+    if (this.undoHistory.length > 20) {
+      this.undoHistory.shift();
+    }
+
+    if (inserted || deleted) {
+      this.redoHistory = [];
+    } else {
+      this.change = {};
+    }
+  };
+
   private pixelsToPosition = (position: Position): Position => {
     const { x, y } = position;
     const { x: sx, y: sy } = this.renderer.getScroll();
@@ -364,3 +440,11 @@ export class Editor {
 export type EditorCommand = (
   event: KeyboardEvent,
 ) => boolean | Promise<boolean>;
+
+export type EditorChange = {
+  before: Position;
+  after: Position;
+  deleted: string;
+  inserted: string;
+  selection?: Selection;
+};
