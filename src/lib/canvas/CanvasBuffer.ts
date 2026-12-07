@@ -150,8 +150,11 @@ export class CanvasBuffer {
       }
     }
 
-    this.caret.x = Math.max(0, x);
     this.caret.y = Math.min(this.lines.length - 1, Math.max(0, y));
+    this.caret.x = Math.min(
+      this.lines[this.caret.y].value.length,
+      Math.max(0, x),
+    );
 
     this.markLine(this.caret.y);
 
@@ -179,12 +182,11 @@ export class CanvasBuffer {
     index: number,
     deleteCount: number,
     ...insert: string[]
-  ): string[] => {
+  ): void => {
     const lines = insert?.map((value) => ({ value, dirty: true }));
 
-    const deleted = this.lines.splice(index, deleteCount, ...lines);
+    this.lines.splice(index, deleteCount, ...lines);
     this.markLinesBelow(index + deleteCount - 1);
-    return deleted.map((line) => line.value);
   };
 
   readonly spliceString = (
@@ -365,14 +367,11 @@ export class CanvasBuffer {
         return "";
       }
 
-      startLine.value = startLine.value.substring(0, start.x);
-      endLine.value = endLine.value.substring(end.x);
+      const newStart = startLine.value.substring(0, start.x);
+      const newEnd = endLine.value.substring(end.x);
 
-      text = this.spliceLine(
-        start.y,
-        end.y - start.y + 1,
-        startLine.value + endLine.value,
-      ).join("\n");
+      text = this.readSelection();
+      this.spliceLine(start.y, end.y - start.y + 1, newStart + newEnd);
     }
 
     this.jumpCaret({ x: start.x, y: start.y });

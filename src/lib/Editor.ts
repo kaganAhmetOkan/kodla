@@ -5,7 +5,7 @@ import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 
-import type { Position, Selection } from "./canvas/CanvasBuffer";
+import type { Position } from "./canvas/CanvasBuffer";
 
 // BUG: caret selected/deselected lines may not be properly marked dirty if the selection jumps multiple lines in the opposite direction (for example with PageUp, PageDown keys or fast mouse movement)
 
@@ -77,12 +77,12 @@ export class Editor {
         full = true;
       }
     } else if (event.key.length === 1) {
-      this.beginChange();
+      this.begin();
 
       const selection = this.buffer.deleteSelection();
       this.buffer.insertText(event.key);
 
-      this.commitChange(event.key, selection);
+      this.commit(event.key, selection);
     } else {
       return;
     }
@@ -135,7 +135,7 @@ export class Editor {
     this.renderer.dispatchRender(this.buffer.payload);
   };
 
-  // COMMANDS
+  // SHORTCUTS
 
   private openFile: EditorCommand = async () => {
     const path = await open();
@@ -225,12 +225,12 @@ export class Editor {
 
   private pasteText: EditorCommand = async () => {
     const text = await readText();
-    this.beginChange();
+    this.begin();
 
     const selection = this.buffer.deleteSelection();
     this.buffer.insertText(text);
 
-    this.commitChange(text, selection);
+    this.commit(text, selection);
     return false;
   };
 
@@ -242,14 +242,50 @@ export class Editor {
 
   private cutText: EditorCommand = async (event) => {
     await this.copyText(event);
-
-    this.beginChange();
+    this.begin();
 
     const selection = this.buffer.deleteSelection();
 
-    this.commitChange("", selection);
+    this.commit("", selection);
     return false;
   };
+
+  private undo: EditorCommand = () => {
+    const change = this.undoHistory.pop();
+    if (!change) return false;
+
+    // delete inserted, insert deleted
+    this.buffer.jumpCaret(change.origin);
+
+    if (change.inserted) {
+      this.removeText(change.inserted);
+    }
+
+    this.buffer.insertText(change.deleted);
+
+    this.redoHistory.push(change);
+    return false;
+  };
+
+  private redo: EditorCommand = () => {
+    const change = this.redoHistory.pop();
+    if (!change) return false;
+
+    // delete deleted, insert inserted
+    this.buffer.jumpCaret(change.origin);
+
+    if (change.deleted) {
+      this.removeText(change.deleted);
+    }
+
+    this.buffer.insertText(change.inserted);
+    this.buffer.jumpCaret(change.after);
+
+    this.undoHistory.push(change);
+    return false;
+  };
+
+  // COMMANDS
 
   private moveLeft: EditorCommand = (event) => {
     this.buffer.pushCaret("left", event.shiftKey);
@@ -272,53 +308,56 @@ export class Editor {
   };
 
   private backspace: EditorCommand = () => {
-    this.beginChange();
+    this.begin();
 
     const selection = this.buffer.deleteSelection();
     if (selection) {
-      this.commitChange("", selection);
+      this.commit("", selection);
       return false;
     }
 
     const char = this.buffer.deleteBackward();
+    if (char) {
+      this.capture();
+    }
 
-    this.commitChange("", char);
+    this.commit("", char);
     return false;
   };
 
   private delete: EditorCommand = () => {
-    this.beginChange();
+    this.begin();
 
     const selection = this.buffer.deleteSelection();
     if (selection) {
-      this.commitChange("", selection);
+      this.commit("", selection);
       return false;
     }
 
     const char = this.buffer.deleteForward();
 
-    this.commitChange("", char);
+    this.commit("", char);
     return false;
   };
 
   private enter: EditorCommand = () => {
-    this.beginChange();
+    this.begin();
 
     const selection = this.buffer.deleteSelection();
     this.buffer.insertNewline();
 
-    this.commitChange("\n", selection);
+    this.commit("\n", selection);
     return false;
   };
 
   private tab: EditorCommand = () => {
-    this.beginChange();
+    this.begin();
 
     const selection = this.buffer.deleteSelection();
     let space = "  "; // HACK: hard-coded 2 space tab
     this.buffer.insertText(space);
 
-    this.commitChange(space, selection);
+    this.commit(space, selection);
     return false;
   };
 
@@ -364,6 +403,8 @@ export class Editor {
     "Ctrl::KeyV": this.pasteText,
     "Ctrl::KeyC": this.copyText,
     "Ctrl::KeyX": this.cutText,
+    "Ctrl::KeyZ": this.undo,
+    "Ctrl::Shift::KeyZ": this.redo,
     ArrowLeft: this.moveLeft,
     ArrowRight: this.moveRight,
     ArrowUp: this.moveUp,
@@ -380,19 +421,27 @@ export class Editor {
 
   // HELPERS
 
-  private beginChange = (): void => {
+  private begin = (): void => {
     this.buffer.clampCaretToLineEnd();
 
     const { x, y } = this.buffer.getCaret();
+    const { start, end } = this.buffer.getSelection();
     this.change = {
       before: { x, y },
-      selection: this.buffer.getSelection(),
+      origin: start ?? end,
     };
   };
 
-  private commitChange = (inserted = "", deleted = ""): void => {
-    if (!this.change.before) {
-      console.warn("Expected before, did you forget to call beginChange?");
+  private commit = (inserted = "", deleted = ""): void => {
+    if (!this.change.before || !this.change.origin) {
+      console.warn(
+        "Missing 'change' properties, did you forget to call begin?",
+      );
+      return;
+    }
+
+    if (!inserted && !deleted) {
+      this.reset();
       return;
     }
 
@@ -400,9 +449,9 @@ export class Editor {
     this.undoHistory.push({
       after: { x, y },
       before: this.change.before,
+      origin: this.change.origin,
       deleted,
       inserted,
-      selection: this.change.selection,
     });
 
     // HACK: hard-coded history length
@@ -410,11 +459,38 @@ export class Editor {
       this.undoHistory.shift();
     }
 
-    if (inserted || deleted) {
-      this.redoHistory = [];
-    } else {
-      this.change = {};
+    this.redoHistory = [];
+    this.reset();
+  };
+
+  private capture = (): void => {
+    if (!this.change.before || !this.change.origin) {
+      console.warn(
+        "Missing 'change' properties, did you forget to call begin?",
+      );
+      return;
     }
+
+    const { x, y } = this.buffer.getCaret();
+    this.change.origin = { x, y };
+  };
+
+  private reset = (): void => {
+    this.change = {};
+  };
+
+  private removeText = (text: string): void => {
+    const lines = text.split("\n");
+    const last = lines.pop();
+
+    if (lines.length > 0) {
+      this.buffer.moveCaret({ y: lines.length }, true);
+      this.buffer.jumpCaret({ x: last?.length }, true);
+    } else {
+      this.buffer.moveCaret({ x: last?.length }, true);
+    }
+
+    this.buffer.deleteSelection();
   };
 
   private pixelsToPosition = (position: Position): Position => {
@@ -444,7 +520,7 @@ export type EditorCommand = (
 export type EditorChange = {
   before: Position;
   after: Position;
+  origin: Position;
   deleted: string;
   inserted: string;
-  selection?: Selection;
 };
