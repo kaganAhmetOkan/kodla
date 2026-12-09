@@ -4,10 +4,12 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
+import { shallowEquals } from "./shallowEquals";
 
 import type { Position } from "./canvas/CanvasBuffer";
 
 // BUG: caret selected/deselected lines may not be properly marked dirty if the selection jumps multiple lines in the opposite direction (for example with PageUp, PageDown keys or fast mouse movement)
+// BUG: moving caret up and down causes it to be clamped to the end of the line (it shouldn't)
 
 export class Editor {
   private buffer: CanvasBuffer;
@@ -82,7 +84,7 @@ export class Editor {
       const selection = this.buffer.deleteSelection();
       this.buffer.insertText(event.key);
 
-      this.commit(event.key, selection);
+      this.commit(event.key, selection, "insert");
     } else {
       return;
     }
@@ -321,7 +323,7 @@ export class Editor {
       this.capture();
     }
 
-    this.commit("", char);
+    this.commit("", char, char === "\n" ? "atomic" : "backspace");
     return false;
   };
 
@@ -336,7 +338,7 @@ export class Editor {
 
     const char = this.buffer.deleteForward();
 
-    this.commit("", char);
+    this.commit("", char, char === "\n" ? "atomic" : "delete");
     return false;
   };
 
@@ -432,7 +434,11 @@ export class Editor {
     };
   };
 
-  private commit = (inserted = "", deleted = ""): void => {
+  private commit = (
+    inserted = "",
+    deleted = "",
+    kind: ChangeKind = "atomic",
+  ): void => {
     if (!this.change.before || !this.change.origin) {
       console.warn(
         "Missing 'change' properties, did you forget to call begin?",
@@ -446,16 +452,25 @@ export class Editor {
     }
 
     const { x, y } = this.buffer.getCaret();
-    this.undoHistory.push({
+    const next = {
       after: { x, y },
       before: this.change.before,
       origin: this.change.origin,
       deleted,
       inserted,
-    });
+      kind,
+    };
+    const prev = this.undoHistory.at(-1);
+    const merged = this.coalesce(prev, next);
+
+    if (merged) {
+      this.undoHistory[this.undoHistory.length - 1] = merged;
+    } else {
+      this.undoHistory.push(next);
+    }
 
     // HACK: hard-coded history length
-    if (this.undoHistory.length > 20) {
+    while (this.undoHistory.length > 20) {
       this.undoHistory.shift();
     }
 
@@ -477,6 +492,57 @@ export class Editor {
 
   private reset = (): void => {
     this.change = {};
+  };
+
+  private coalesce = (
+    prev?: EditorChange,
+    next?: EditorChange,
+  ): EditorChange | null => {
+    if (
+      !prev ||
+      !next ||
+      prev.kind === "atomic" ||
+      next.kind === "atomic" ||
+      prev.kind !== next.kind ||
+      !shallowEquals(prev.after, next.before)
+    )
+      return null;
+
+    switch (prev.kind) {
+      case "insert": {
+        return {
+          origin: prev.origin,
+          before: prev.before,
+          after: next.after,
+          inserted: prev.inserted + next.inserted,
+          deleted: "",
+          kind: prev.kind,
+        };
+      }
+      case "backspace": {
+        return {
+          origin: next.origin,
+          before: prev.before,
+          after: next.after,
+          deleted: next.deleted + prev.deleted,
+          inserted: "",
+          kind: prev.kind,
+        };
+      }
+      case "delete": {
+        return {
+          origin: prev.origin,
+          before: prev.before,
+          after: next.after,
+          deleted: prev.deleted + next.deleted,
+          inserted: "",
+          kind: prev.kind,
+        };
+      }
+      default: {
+        throw new Error("Expected 'kind' to be ChangeKind");
+      }
+    }
   };
 
   private removeText = (text: string): void => {
@@ -517,10 +583,13 @@ export type EditorCommand = (
   event: KeyboardEvent,
 ) => boolean | Promise<boolean>;
 
+export type ChangeKind = "atomic" | "delete" | "backspace" | "insert";
+
 export type EditorChange = {
   before: Position;
   after: Position;
   origin: Position;
   deleted: string;
   inserted: string;
+  kind: ChangeKind;
 };

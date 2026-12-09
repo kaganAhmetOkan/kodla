@@ -1,16 +1,32 @@
-export function shallowEquals(
-  obj1: Record<string, unknown>,
-  obj2: Record<string, unknown>,
+export function shallowEquals<T extends Record<string, unknown>>(
+  objA: T | null | undefined,
+  objB: T | null | undefined,
 ): boolean {
-  const keys1 = Object.keys(obj1);
-  const keys2 = Object.keys(obj2);
+  if (Object.is(objA, objB)) {
+    return true;
+  }
 
-  if (keys1.length !== keys2.length) {
+  if (
+    typeof objA !== "object" ||
+    objA === null ||
+    typeof objB !== "object" ||
+    objB === null
+  ) {
     return false;
   }
 
-  for (const key of keys1) {
-    if (obj1[key] !== obj2[key]) {
+  const keysA = Object.keys(objA);
+  const keysB = Object.keys(objB);
+
+  if (keysA.length !== keysB.length) {
+    return false;
+  }
+
+  for (const key of keysA) {
+    if (
+      !Object.prototype.hasOwnProperty.call(objB, key) ||
+      !Object.is(objA[key], objB[key])
+    ) {
       return false;
     }
   }
