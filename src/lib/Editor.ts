@@ -8,8 +8,6 @@ import { shallowEquals } from "./shallowEquals";
 
 import type { Position } from "./canvas/CanvasBuffer";
 
-// BUG: caret selected/deselected lines may not be properly marked dirty if the selection jumps multiple lines in the opposite direction (for example with PageUp, PageDown keys or fast mouse movement)
-
 export class Editor {
   private buffer: CanvasBuffer;
   private renderer: CanvasRenderer;

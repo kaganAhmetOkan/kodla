@@ -142,8 +142,8 @@ export class CanvasBuffer {
 
   readonly jumpCaret = (position: Partial<Position>, extend = false): Caret => {
     const { x = this.caret.x, y = this.caret.y } = position;
-
-    this.markLine(this.caret.y);
+    const prevY = this.caret.y;
+    const { start: oldStart, end: oldEnd } = this.getSelection();
 
     if (extend) {
       if (this.caret.anchor === null) {
@@ -153,21 +153,23 @@ export class CanvasBuffer {
         };
       }
     } else {
-      if (this.caret.anchor !== null) {
-        const { start, end } = this.getSelection();
-        this.markLinesBetween(start!.y, end.y + 1);
-        this.caret.anchor = null;
-      }
+      this.caret.anchor = null;
     }
 
     this.caret.y = Math.min(this.lines.length - 1, Math.max(0, y));
     this.caret.x = Math.max(0, x);
 
-    this.markLine(this.caret.y);
+    if (oldStart) {
+      this.markLinesBetween(oldStart.y, oldEnd.y + 1);
+    } else {
+      this.markLine(prevY);
+    }
 
     const { start, end } = this.getSelection();
     if (start) {
       this.markLinesBetween(start.y, end.y + 1);
+    } else {
+      this.markLine(this.caret.y);
     }
 
     return this.getCaret();
