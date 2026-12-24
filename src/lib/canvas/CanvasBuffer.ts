@@ -130,6 +130,16 @@ export class CanvasBuffer {
 
   // PRIMITIVES
 
+  readonly clampCaret = (): void => {
+    const { x } = this.getCaret();
+    const line = this.getCaretLine();
+    const { start } = this.getSelection();
+
+    if (x > line.value.length) {
+      this.jumpCaret({ x: line.value.length }, !!start);
+    }
+  };
+
   readonly jumpCaret = (position: Partial<Position>, extend = false): Caret => {
     const { x = this.caret.x, y = this.caret.y } = position;
 
@@ -151,10 +161,7 @@ export class CanvasBuffer {
     }
 
     this.caret.y = Math.min(this.lines.length - 1, Math.max(0, y));
-    this.caret.x = Math.min(
-      this.lines[this.caret.y].value.length,
-      Math.max(0, x),
-    );
+    this.caret.x = Math.max(0, x);
 
     this.markLine(this.caret.y);
 
@@ -183,6 +190,7 @@ export class CanvasBuffer {
     deleteCount: number,
     ...insert: string[]
   ): void => {
+    this.clampCaret();
     const lines = insert?.map((value) => ({ value, dirty: true }));
 
     this.lines.splice(index, deleteCount, ...lines);
@@ -202,6 +210,8 @@ export class CanvasBuffer {
       return "";
     }
 
+    this.clampCaret();
+
     const left = line.value.substring(0, start);
     const right = line.value.substring(start + deleteCount);
     const deleted = line.value.substring(start, start + deleteCount);
@@ -213,19 +223,8 @@ export class CanvasBuffer {
 
   // OPERATIONS
 
-  readonly clampCaretToLineEnd = (): Caret => {
-    const { x } = this.getCaret();
-    const line = this.getCaretLine();
-    const { start } = this.getSelection();
-
-    if (x > line.value.length) {
-      this.jumpCaret({ x: line.value.length }, !!start);
-    }
-
-    return this.getCaret();
-  };
-
   readonly insertText = (text: string): void => {
+    this.clampCaret();
     const { x, y } = this.getCaret();
     const lines = text.split("\n");
 
@@ -251,6 +250,7 @@ export class CanvasBuffer {
   };
 
   readonly insertNewline = (): void => {
+    this.clampCaret();
     const { x, y } = this.getCaret();
     const line = this.getCaretLine();
 
@@ -264,7 +264,7 @@ export class CanvasBuffer {
 
   readonly pushCaret = (direction: Direction, extend = false): Caret => {
     if (direction === "left" || direction === "right") {
-      this.clampCaretToLineEnd();
+      this.clampCaret();
     }
 
     const { x, y } = this.getCaret();
@@ -317,6 +317,7 @@ export class CanvasBuffer {
   };
 
   readonly readSelection = (): string => {
+    this.clampCaret();
     const { start, end } = this.getSelection();
 
     if (!start) {
@@ -349,6 +350,7 @@ export class CanvasBuffer {
   };
 
   readonly deleteSelection = (): string => {
+    this.clampCaret();
     const { start, end } = this.getSelection();
     let text = "";
 
@@ -379,6 +381,7 @@ export class CanvasBuffer {
   };
 
   readonly deleteBackward = (): string => {
+    this.clampCaret();
     const { x, y } = this.getCaret();
     const above = this.getLine(y - 1);
 
@@ -397,6 +400,7 @@ export class CanvasBuffer {
   };
 
   readonly deleteForward = (): string => {
+    this.clampCaret();
     const { x, y } = this.getCaret();
     const line = this.getCaretLine();
     const below = this.getLine(y + 1);

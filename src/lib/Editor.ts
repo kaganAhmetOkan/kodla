@@ -9,7 +9,6 @@ import { shallowEquals } from "./shallowEquals";
 import type { Position } from "./canvas/CanvasBuffer";
 
 // BUG: caret selected/deselected lines may not be properly marked dirty if the selection jumps multiple lines in the opposite direction (for example with PageUp, PageDown keys or fast mouse movement)
-// BUG: moving caret up and down causes it to be clamped to the end of the line (it shouldn't)
 
 export class Editor {
   private buffer: CanvasBuffer;
@@ -424,7 +423,7 @@ export class Editor {
   // HELPERS
 
   private begin = (): void => {
-    this.buffer.clampCaretToLineEnd();
+    this.buffer.clampCaret();
 
     const { x, y } = this.buffer.getCaret();
     const { start, end } = this.buffer.getSelection();
