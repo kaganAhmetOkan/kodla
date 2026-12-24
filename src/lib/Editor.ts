@@ -180,22 +180,12 @@ export class Editor {
     return true;
   };
 
-  private saveFile: EditorCommand = async () => {
-    if (this.path === null) {
-      const path = await save();
-
-      if (path === null) {
-        return false;
-      }
-
-      this.path = path;
-    }
-
+  private writeToPath = async (path: string): Promise<boolean> => {
     try {
       await toast.promise(
         async () => {
           const contents = this.buffer.source.join("\n");
-          await invoke("write_file", { path: this.path, contents });
+          await invoke("write_file", { path, contents });
         },
         {
           loading: "Saving...",
@@ -203,23 +193,44 @@ export class Editor {
           success: "Saved.",
         },
       );
+      return true;
     } catch {
       return false;
     }
+  };
 
+  private saveFile: EditorCommand = async () => {
+    let path = this.path;
+
+    if (path === null) {
+      path = await save();
+
+      if (path === null) {
+        return false;
+      }
+    }
+
+    if (!(await this.writeToPath(path))) {
+      return false;
+    }
+
+    this.path = path;
     return false;
   };
 
-  private saveFileAs: EditorCommand = async (event) => {
+  private saveFileAs: EditorCommand = async () => {
     const path = await save();
 
     if (path === null) {
       return false;
     }
 
-    this.path = path;
+    if (!(await this.writeToPath(path))) {
+      return false;
+    }
 
-    return await this.saveFile(event);
+    this.path = path;
+    return false;
   };
 
   private pasteText: EditorCommand = async () => {
@@ -372,25 +383,16 @@ export class Editor {
   };
 
   private pageUp: EditorCommand = (event) => {
-    this.buffer.jumpCaret({ x: 0, y: 0 }, event.shiftKey);
+    const page = Math.max(1, this.renderer.getLayout().rows - 1);
+    this.buffer.moveCaret({ y: -page }, event.shiftKey);
+    this.buffer.clampCaret();
     return false;
   };
 
   private pageDown: EditorCommand = (event) => {
-    const lineCount = this.buffer.lineCount;
-    const line = this.buffer.getLine(lineCount - 1);
-
-    if (!line) {
-      throw new Error("Expected line");
-    }
-
-    this.buffer.jumpCaret(
-      {
-        x: line.value.length,
-        y: lineCount - 1,
-      },
-      event.shiftKey,
-    );
+    const page = Math.max(1, this.renderer.getLayout().rows - 1);
+    this.buffer.moveCaret({ y: page }, event.shiftKey);
+    this.buffer.clampCaret();
     return false;
   };
 

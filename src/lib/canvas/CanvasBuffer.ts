@@ -112,7 +112,7 @@ export class CanvasBuffer {
 
   private markLinesBetween = (i1: number, i2: number): void => {
     if (i1 > i2) {
-      console.warn("Expected i1 to be bigger or equal to i2");
+      console.warn("Expected i1 to be less than or equal to i2");
       return;
     }
 

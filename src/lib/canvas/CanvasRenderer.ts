@@ -140,8 +140,8 @@ export class CanvasRenderer {
   private setupLayout(): void {
     const layout = this.layout;
 
-    layout.width = this.canvas.width;
-    layout.height = this.canvas.height;
+    layout.width = this.canvas.clientWidth;
+    layout.height = this.canvas.clientHeight;
 
     const paddingLeft = this.settings.paddingLeft;
     const paddingRight = this.settings.paddingRight;
