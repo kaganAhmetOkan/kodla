@@ -1,6 +1,8 @@
 import { shallowEquals } from "../shallowEquals";
+import { getRendererSettings } from "../settings";
 
 import type { BufferLine, BufferPayload, Position } from "./CanvasBuffer";
+import type { RendererSettings } from "../settings";
 
 export class CanvasRenderer {
   private canvas: HTMLCanvasElement;
@@ -39,7 +41,7 @@ export class CanvasRenderer {
     this.canvas = canvas;
     this.context = context;
     this.settings = CanvasRenderer.parseSettings(
-      { ...defaultRendererSettings, ...settings },
+      { ...getRendererSettings(), ...settings },
       canvas,
     );
     this.callback = callback;
@@ -70,6 +72,15 @@ export class CanvasRenderer {
 
     return parsed;
   }
+
+  readonly applySettings = (settings: Partial<RendererSettings>): void => {
+    this.settings = CanvasRenderer.parseSettings(
+      { ...getRendererSettings(), ...settings },
+      this.canvas,
+    );
+    this.setupContext();
+    this.setupLayout();
+  };
 
   readonly jumpScroll = (position: Partial<Position>): void => {
     const { x = this.scroll.x, y = this.scroll.y } = position;
@@ -355,28 +366,7 @@ export class CanvasRenderer {
   }
 }
 
-const defaultRendererSettings = {
-  foreground: "--sand-11",
-  background: "--sand-2",
-  foregroundCaret: "--sand-12",
-  backgroundCaret: "--sand-3",
-  foregroundGutter: "--sand-7",
-  backgroundGutter: "--sand-1",
-  backgroundSelection: "--sand-6",
-
-  fontFamily: "'Geist Mono', 'Cascadia Mono', monospace",
-  fontWeight: 400,
-  fontSize: 16,
-  lineHeight: 24,
-
-  paddingLeft: 8,
-  paddingRight: 4,
-  paddingLeftGutter: 8,
-  paddingRightGutter: 8,
-  gutterWidth: 40, // -1=no_gutter; 0=auto_width
-};
-
-export type RendererSettings = typeof defaultRendererSettings;
+export type { RendererSettings } from "../settings";
 
 export type RendererLine = {
   index: number;

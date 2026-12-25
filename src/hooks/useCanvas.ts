@@ -14,6 +14,7 @@ export function useCanvas(): Ref<HTMLCanvasElement> {
 
     const editor = new Editor(canvas);
     void editor.loadUserKeymap();
+    void editor.loadUserSettings();
     const resizeCanvas = (): void => {
       const r = window.devicePixelRatio || 1;
       const w = window.innerWidth;

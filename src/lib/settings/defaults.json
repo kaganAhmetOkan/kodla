@@ -1,0 +1,23 @@
+{
+  "tabWidth": 2,
+  "undoDepth": 20,
+
+  "foreground": "--sand-11",
+  "background": "--sand-2",
+  "foregroundCaret": "--sand-12",
+  "backgroundCaret": "--sand-3",
+  "foregroundGutter": "--sand-7",
+  "backgroundGutter": "--sand-1",
+  "backgroundSelection": "--sand-6",
+
+  "fontFamily": "'Geist Mono', 'Cascadia Mono', monospace",
+  "fontWeight": 400,
+  "fontSize": 16,
+  "lineHeight": 24,
+
+  "paddingLeft": 8,
+  "paddingRight": 4,
+  "paddingLeftGutter": 8,
+  "paddingRightGutter": 8,
+  "gutterWidth": 40
+}

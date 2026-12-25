@@ -6,9 +6,15 @@ import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 import { shallowEquals } from "./shallowEquals";
 import { getDefaultKeymapJson, loadKeymapJson } from "./keymaps";
+import {
+  getDefaultSettings,
+  getRendererSettings,
+  loadSettingsJson,
+} from "./settings";
 
 import type { Position } from "./canvas/CanvasBuffer";
 import type { CommandName, KeymapJson } from "./keymaps";
+import type { Settings } from "./settings";
 
 export class Editor {
   private buffer: CanvasBuffer;
@@ -18,10 +24,15 @@ export class Editor {
   private change: Partial<EditorChange> = {};
   private path: string | null = null;
   private keymap: Record<string, EditorCommand> = {};
+  private settings: Settings = getDefaultSettings();
 
   constructor(canvas: HTMLCanvasElement) {
     this.buffer = new CanvasBuffer();
-    this.renderer = new CanvasRenderer(canvas, this.buffer.cleanup);
+    this.renderer = new CanvasRenderer(
+      canvas,
+      this.buffer.cleanup,
+      getRendererSettings(this.settings),
+    );
 
     this.renderer.dispatchRender(this.buffer.payload, true);
     this.keymap = this.resolveKeymap(getDefaultKeymapJson());
@@ -34,6 +45,12 @@ export class Editor {
 
   readonly loadUserKeymap = async (): Promise<void> => {
     this.keymap = this.resolveKeymap(await loadKeymapJson());
+  };
+
+  readonly loadUserSettings = async (): Promise<void> => {
+    this.settings = await loadSettingsJson();
+    this.renderer.applySettings(getRendererSettings(this.settings));
+    this.renderer.dispatchRender(this.buffer.payload, true);
   };
 
   static getChord(event: KeyboardEvent): string {
@@ -382,7 +399,7 @@ export class Editor {
     this.begin();
 
     const selection = this.buffer.deleteSelection();
-    let space = "  "; // HACK: hard-coded 2 space tab
+    const space = " ".repeat(this.settings.tabWidth);
     this.buffer.insertText(space);
 
     this.commit(space, selection);
@@ -503,8 +520,7 @@ export class Editor {
       this.undoHistory.push(next);
     }
 
-    // HACK: hard-coded history length
-    while (this.undoHistory.length > 20) {
+    while (this.undoHistory.length > this.settings.undoDepth) {
       this.undoHistory.shift();
     }
 

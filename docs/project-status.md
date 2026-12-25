@@ -11,23 +11,17 @@ project explorer, or language services.
 
 ## Implemented
 
-| Area      | Behavior                                                               |
-| --------- | ---------------------------------------------------------------------- |
-| Files     | Open / new / save / save as (Ctrl on Windows/Linux, Cmd on macOS)      |
-| Clipboard | Copy / cut / paste via Tauri clipboard plugin                          |
-| History   | Undo / redo (Z, Shift+Z, Y); coalesced edits; 20-entry cap             |
-| Keymaps   | Bundled per-OS JSON defaults; optional `~/.kodla/keymaps.json` overlay |
-| Caret     | Arrows, Home/End, PageUp/PageDown, click, drag-select, select all      |
-| Edit      | Insert, Backspace, Delete, Enter, Tab (2 spaces)                       |
-| View      | Wheel scroll (Shift = horizontal), follow-caret, line numbers          |
-| UX        | Toasts on open/save; system light/dark via Radix Themes                |
-
-## Explicit debt
-
-Only two labeled HACKs (both in `src/lib/Editor.ts`):
-
-- Hard-coded 2-space tab
-- Hard-coded undo history length of 20
+| Area      | Behavior                                                                |
+| --------- | ----------------------------------------------------------------------- |
+| Files     | Open / new / save / save as (Ctrl on Windows/Linux, Cmd on macOS)       |
+| Clipboard | Copy / cut / paste via Tauri clipboard plugin                           |
+| History   | Undo / redo (Z, Shift+Z, Y); coalesced edits; configurable depth        |
+| Keymaps   | Bundled per-OS JSON defaults; optional `~/.kodla/keymaps.json` overlay  |
+| Settings  | Bundled defaults; optional `~/.kodla/settings.json` (editor + renderer) |
+| Caret     | Arrows, Home/End, PageUp/PageDown, click, drag-select, select all       |
+| Edit      | Insert, Backspace, Delete, Enter, Tab (N spaces, default 2)             |
+| View      | Wheel scroll (Shift = horizontal), follow-caret, line numbers           |
+| UX        | Toasts on open/save; system light/dark via Radix Themes                 |
 
 ## Notable gaps
 
@@ -38,7 +32,7 @@ User-visible missing primitives (not stubs — never added):
 - IME / composition events (non-Latin input will misbehave)
 - Unsaved-changes guard; dirty marker in window title
 - Status bar (line/col); native app menus; file drop
-- Settings UI for tab width and undo depth
+- Settings UI (config is file-based only)
 
 Engineering gaps:
 

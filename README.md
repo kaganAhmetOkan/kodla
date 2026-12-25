@@ -19,7 +19,7 @@ Modifier is **Ctrl** on Windows/Linux and **Cmd** on macOS.
 | Select all         | Ctrl/Cmd+A                          |
 | Move caret         | Arrows, Home, End, PageUp, PageDown |
 | Extend selection   | Shift+arrows / Home / End / Page    |
-| Tab                | Tab (2 spaces)                      |
+| Tab                | Tab (N spaces, default 2)           |
 
 ### Custom keymaps
 
@@ -37,6 +37,28 @@ Example — rebind select all to Ctrl+Shift+A on Windows/Linux:
 ```
 
 Chords use `Editor.getChord` form (`Ctrl::KeyO`, `Shift::Meta::KeyS`, …). Values are command names such as `openFile`, `saveFile`, `undo`, `selectAll`. User keys shallow-merge over defaults; missing file is ignored. The app does not create this file for you.
+
+### Custom settings
+
+Bundled defaults live in `src/lib/settings/defaults.json` (tab width, undo depth, and renderer colors/font/layout). Optional user overlay (same JSON schema):
+
+- Linux / macOS: `~/.kodla/settings.json`
+- Windows: `%USERPROFILE%\.kodla\settings.json`
+
+Example:
+
+```json
+{
+  "tabWidth": 4,
+  "undoDepth": 50,
+  "fontSize": 18,
+  "lineHeight": 28
+}
+```
+
+Known keys shallow-merge over defaults; invalid or unknown keys are ignored. Color values may be CSS custom-property names (`--sand-11`) or concrete colors. Missing file is ignored. The app does not create this file for you.
+
+`gutterWidth`: `-1` hides the line-number gutter; `0` sizes it automatically; any value `>0` is a minimum width (the gutter still grows if line numbers need more space).
 
 ## Docs
 

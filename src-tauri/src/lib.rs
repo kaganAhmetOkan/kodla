@@ -18,8 +18,17 @@ fn write_file(path: &str, contents: &str) -> Result<String, String> {
 
 #[tauri::command]
 fn read_user_keymap() -> Result<Option<String>, String> {
+    read_kodla_file("keymaps.json")
+}
+
+#[tauri::command]
+fn read_user_settings() -> Result<Option<String>, String> {
+    read_kodla_file("settings.json")
+}
+
+fn read_kodla_file(name: &str) -> Result<Option<String>, String> {
     let home = home_dir().ok_or_else(|| "Home directory not found".to_string())?;
-    let path = home.join(".kodla").join("keymaps.json");
+    let path = home.join(".kodla").join(name);
 
     match std::fs::read_to_string(&path) {
         Ok(contents) => Ok(Some(contents)),
@@ -45,7 +54,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_file,
             write_file,
-            read_user_keymap
+            read_user_keymap,
+            read_user_settings
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
