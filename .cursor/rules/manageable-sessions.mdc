@@ -1,0 +1,15 @@
+---
+description: Plans and work must be one-session sized or explicitly split into manageable sessions
+alwaysApply: true
+---
+
+# Manageable sessions
+
+Plans and implementation work must be either:
+
+1. Lean enough to finish in a single agent session, or
+2. Explicitly split into separately scoped sessions with clear handoffs
+
+Each session (or the whole lean plan) should leave the repo in a working state.
+Do not pack unrelated features, large refactors, and open-ended polish into one
+unbounded plan. When splitting, state what each session delivers and what waits.

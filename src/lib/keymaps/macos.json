@@ -1,0 +1,11 @@
+{
+  "Meta::KeyO": "openFile",
+  "Meta::KeyN": "openNewFile",
+  "Meta::KeyS": "saveFile",
+  "Shift::Meta::KeyS": "saveFileAs",
+  "Meta::KeyV": "pasteText",
+  "Meta::KeyC": "copyText",
+  "Meta::KeyX": "cutText",
+  "Meta::KeyZ": "undo",
+  "Shift::Meta::KeyZ": "redo"
+}

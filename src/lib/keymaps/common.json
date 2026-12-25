@@ -1,0 +1,14 @@
+{
+  "ArrowLeft": "moveLeft",
+  "ArrowRight": "moveRight",
+  "ArrowUp": "moveUp",
+  "ArrowDown": "moveDown",
+  "Backspace": "backspace",
+  "Delete": "delete",
+  "Enter": "enter",
+  "Tab": "tab",
+  "Home": "home",
+  "End": "end",
+  "PageUp": "pageUp",
+  "PageDown": "pageDown"
+}

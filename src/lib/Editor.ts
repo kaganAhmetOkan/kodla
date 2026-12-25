@@ -5,8 +5,10 @@ import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { invoke } from "@tauri-apps/api/core";
 import toast from "react-hot-toast";
 import { shallowEquals } from "./shallowEquals";
+import { getDefaultKeymapJson, loadKeymapJson } from "./keymaps";
 
 import type { Position } from "./canvas/CanvasBuffer";
+import type { CommandName, KeymapJson } from "./keymaps";
 
 export class Editor {
   private buffer: CanvasBuffer;
@@ -15,18 +17,24 @@ export class Editor {
   private redoHistory: EditorChange[] = [];
   private change: Partial<EditorChange> = {};
   private path: string | null = null;
+  private keymap: Record<string, EditorCommand> = {};
 
   constructor(canvas: HTMLCanvasElement) {
     this.buffer = new CanvasBuffer();
     this.renderer = new CanvasRenderer(canvas, this.buffer.cleanup);
 
     this.renderer.dispatchRender(this.buffer.payload, true);
+    this.keymap = this.resolveKeymap(getDefaultKeymapJson());
 
     window.addEventListener("keydown", this.handleKeyboard);
     window.addEventListener("wheel", this.handleWheel);
     window.addEventListener("mousedown", this.handleMouseDown);
     window.addEventListener("mouseup", this.handleMouseUp);
   }
+
+  readonly loadUserKeymap = async (): Promise<void> => {
+    this.keymap = this.resolveKeymap(await loadKeymapJson());
+  };
 
   static getChord(event: KeyboardEvent): string {
     let chord = event.code;
@@ -396,31 +404,47 @@ export class Editor {
     return false;
   };
 
-  private keymap: Record<string, EditorCommand> = {
-    "Ctrl::KeyO": this.openFile,
-    "Ctrl::KeyN": this.openNewFile,
-    "Ctrl::KeyS": this.saveFile,
-    "Ctrl::Shift::KeyS": this.saveFileAs,
-    "Ctrl::KeyV": this.pasteText,
-    "Ctrl::KeyC": this.copyText,
-    "Ctrl::KeyX": this.cutText,
-    "Ctrl::KeyZ": this.undo,
-    "Ctrl::Shift::KeyZ": this.redo,
-    ArrowLeft: this.moveLeft,
-    ArrowRight: this.moveRight,
-    ArrowUp: this.moveUp,
-    ArrowDown: this.moveDown,
-    Backspace: this.backspace,
-    Delete: this.delete,
-    Enter: this.enter,
-    Tab: this.tab,
-    Home: this.home,
-    End: this.end,
-    PageUp: this.pageUp,
-    PageDown: this.pageDown,
-  };
-
   // HELPERS
+
+  private commandRegistry = (): Record<CommandName, EditorCommand> => ({
+    openFile: this.openFile,
+    openNewFile: this.openNewFile,
+    saveFile: this.saveFile,
+    saveFileAs: this.saveFileAs,
+    pasteText: this.pasteText,
+    copyText: this.copyText,
+    cutText: this.cutText,
+    undo: this.undo,
+    redo: this.redo,
+    moveLeft: this.moveLeft,
+    moveRight: this.moveRight,
+    moveUp: this.moveUp,
+    moveDown: this.moveDown,
+    backspace: this.backspace,
+    delete: this.delete,
+    enter: this.enter,
+    tab: this.tab,
+    home: this.home,
+    end: this.end,
+    pageUp: this.pageUp,
+    pageDown: this.pageDown,
+  });
+
+  private resolveKeymap = (json: KeymapJson): Record<string, EditorCommand> => {
+    const commands = this.commandRegistry();
+    const keymap: Record<string, EditorCommand> = {};
+
+    for (const [chord, name] of Object.entries(json)) {
+      const command = commands[name as CommandName];
+      if (!command) {
+        console.warn(`Unknown keymap command "${name}" for chord "${chord}"`);
+        continue;
+      }
+      keymap[chord] = command;
+    }
+
+    return keymap;
+  };
 
   private begin = (): void => {
     this.buffer.clampCaret();

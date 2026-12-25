@@ -1,0 +1,21 @@
+---
+description: Keep Kodla chromeless — no UI chrome unless explicitly requested or absolutely necessary
+alwaysApply: true
+---
+
+# Chromeless UI
+
+Kodla is a canvas-first, chromeless plaintext editor. The UI is a single
+`<canvas>` hosted by React — no menus, toolbars, sidebars, or settings panels.
+
+## Rule
+
+Do not add UI chrome unless the user explicitly requests it, or it is
+absolutely necessary for a correct, usable feature.
+
+Chrome includes: menus, toolbars, sidebars, status bars, settings/preferences
+windows or panels, modal app UI, floating panels, buttons, and non-canvas
+overlays added for chrome’s sake.
+
+Prefer: keyboard shortcuts, README/`docs/` as the help surface, existing
+Tauri system dialogs and toasts for file I/O, and in-canvas behavior.

@@ -1,0 +1,11 @@
+{
+  "Ctrl::KeyO": "openFile",
+  "Ctrl::KeyN": "openNewFile",
+  "Ctrl::KeyS": "saveFile",
+  "Ctrl::Shift::KeyS": "saveFileAs",
+  "Ctrl::KeyV": "pasteText",
+  "Ctrl::KeyC": "copyText",
+  "Ctrl::KeyX": "cutText",
+  "Ctrl::KeyZ": "undo",
+  "Ctrl::Shift::KeyZ": "redo"
+}

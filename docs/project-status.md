@@ -11,15 +11,16 @@ project explorer, or language services.
 
 ## Implemented
 
-| Area | Behavior |
-| --- | --- |
-| Files | Ctrl+O open, Ctrl+N new, Ctrl+S save, Ctrl+Shift+S save as |
-| Clipboard | Ctrl+C / X / V via Tauri clipboard plugin |
-| History | Ctrl+Z undo, Ctrl+Shift+Z redo; coalesced edits; 20-entry cap |
-| Caret | Arrows, Home/End, PageUp/PageDown, click, drag-select |
-| Edit | Insert, Backspace, Delete, Enter, Tab (2 spaces) |
-| View | Wheel scroll (Shift = horizontal), follow-caret, line numbers |
-| UX | Toasts on open/save; system light/dark via Radix Themes |
+| Area      | Behavior                                                               |
+| --------- | ---------------------------------------------------------------------- |
+| Files     | Open / new / save / save as (Ctrl on Windows/Linux, Cmd on macOS)      |
+| Clipboard | Copy / cut / paste via Tauri clipboard plugin                          |
+| History   | Undo / redo; coalesced edits; 20-entry cap                             |
+| Keymaps   | Bundled per-OS JSON defaults; optional `~/.kodla/keymaps.json` overlay |
+| Caret     | Arrows, Home/End, PageUp/PageDown, click, drag-select                  |
+| Edit      | Insert, Backspace, Delete, Enter, Tab (2 spaces)                       |
+| View      | Wheel scroll (Shift = horizontal), follow-caret, line numbers          |
+| UX        | Toasts on open/save; system light/dark via Radix Themes                |
 
 ## Explicit debt
 
@@ -32,10 +33,9 @@ Only two labeled HACKs (both in `src/lib/Editor.ts`):
 
 User-visible missing primitives (not stubs — never added):
 
-- Select all (`Ctrl+A`)
+- Select all (`Ctrl+A` / `Cmd+A`)
 - Find / replace
 - Word-wise move/select, double-click word select, Shift+Tab unindent
-- macOS Cmd shortcuts (`Meta` is parsed in `Editor.getChord` but not mapped)
 - IME / composition events (non-Latin input will misbehave)
 - Unsaved-changes guard; dirty marker in window title
 - Status bar (line/col); native app menus; file drop
