@@ -303,6 +303,16 @@ export class Editor {
     return false;
   };
 
+  private selectAll: EditorCommand = () => {
+    const lastY = this.buffer.lineCount - 1;
+    const lastLine = this.buffer.getLine(lastY);
+    if (!lastLine) return false;
+
+    this.buffer.jumpCaret({ x: 0, y: 0 });
+    this.buffer.jumpCaret({ x: lastLine.value.length, y: lastY }, true);
+    return false;
+  };
+
   // COMMANDS
 
   private moveLeft: EditorCommand = (event) => {
@@ -416,6 +426,7 @@ export class Editor {
     cutText: this.cutText,
     undo: this.undo,
     redo: this.redo,
+    selectAll: this.selectAll,
     moveLeft: this.moveLeft,
     moveRight: this.moveRight,
     moveUp: this.moveUp,

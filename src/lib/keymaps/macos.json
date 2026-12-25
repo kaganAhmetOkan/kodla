@@ -7,5 +7,7 @@
   "Meta::KeyC": "copyText",
   "Meta::KeyX": "cutText",
   "Meta::KeyZ": "undo",
-  "Shift::Meta::KeyZ": "redo"
+  "Shift::Meta::KeyZ": "redo",
+  "Meta::KeyY": "redo",
+  "Meta::KeyA": "selectAll"
 }

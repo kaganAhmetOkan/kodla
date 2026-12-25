@@ -15,7 +15,8 @@ Modifier is **Ctrl** on Windows/Linux and **Cmd** on macOS.
 | Save               | Ctrl/Cmd+S                          |
 | Save as            | Ctrl/Cmd+Shift+S                    |
 | Copy / Cut / Paste | Ctrl/Cmd+C / X / V                  |
-| Undo / Redo        | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z       |
+| Undo / Redo        | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z or Y  |
+| Select all         | Ctrl/Cmd+A                          |
 | Move caret         | Arrows, Home, End, PageUp, PageDown |
 | Extend selection   | Shift+arrows / Home / End / Page    |
 | Tab                | Tab (2 spaces)                      |
@@ -27,15 +28,15 @@ Bundled defaults live under `src/lib/keymaps/`. Optional user overlay (same JSON
 - Linux / macOS: `~/.kodla/keymaps.json`
 - Windows: `%USERPROFILE%\.kodla\keymaps.json`
 
-Example — bind redo to Ctrl+Y on Windows/Linux:
+Example — rebind select all to Ctrl+Shift+A on Windows/Linux:
 
 ```json
 {
-  "Ctrl::KeyY": "redo"
+  "Ctrl::Shift::KeyA": "selectAll"
 }
 ```
 
-Chords use `Editor.getChord` form (`Ctrl::KeyO`, `Shift::Meta::KeyS`, …). Values are command names such as `openFile`, `saveFile`, `undo`. User keys shallow-merge over defaults; missing file is ignored. The app does not create this file for you.
+Chords use `Editor.getChord` form (`Ctrl::KeyO`, `Shift::Meta::KeyS`, …). Values are command names such as `openFile`, `saveFile`, `undo`, `selectAll`. User keys shallow-merge over defaults; missing file is ignored. The app does not create this file for you.
 
 ## Docs
 

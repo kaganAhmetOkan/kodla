@@ -7,5 +7,7 @@
   "Ctrl::KeyC": "copyText",
   "Ctrl::KeyX": "cutText",
   "Ctrl::KeyZ": "undo",
-  "Ctrl::Shift::KeyZ": "redo"
+  "Ctrl::Shift::KeyZ": "redo",
+  "Ctrl::KeyY": "redo",
+  "Ctrl::KeyA": "selectAll"
 }

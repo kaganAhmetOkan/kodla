@@ -10,6 +10,7 @@ export type CommandName =
   | "cutText"
   | "undo"
   | "redo"
+  | "selectAll"
   | "moveLeft"
   | "moveRight"
   | "moveUp"

@@ -15,9 +15,9 @@ project explorer, or language services.
 | --------- | ---------------------------------------------------------------------- |
 | Files     | Open / new / save / save as (Ctrl on Windows/Linux, Cmd on macOS)      |
 | Clipboard | Copy / cut / paste via Tauri clipboard plugin                          |
-| History   | Undo / redo; coalesced edits; 20-entry cap                             |
+| History   | Undo / redo (Z, Shift+Z, Y); coalesced edits; 20-entry cap             |
 | Keymaps   | Bundled per-OS JSON defaults; optional `~/.kodla/keymaps.json` overlay |
-| Caret     | Arrows, Home/End, PageUp/PageDown, click, drag-select                  |
+| Caret     | Arrows, Home/End, PageUp/PageDown, click, drag-select, select all      |
 | Edit      | Insert, Backspace, Delete, Enter, Tab (2 spaces)                       |
 | View      | Wheel scroll (Shift = horizontal), follow-caret, line numbers          |
 | UX        | Toasts on open/save; system light/dark via Radix Themes                |
@@ -33,7 +33,6 @@ Only two labeled HACKs (both in `src/lib/Editor.ts`):
 
 User-visible missing primitives (not stubs — never added):
 
-- Select all (`Ctrl+A` / `Cmd+A`)
 - Find / replace
 - Word-wise move/select, double-click word select, Shift+Tab unindent
 - IME / composition events (non-Latin input will misbehave)
