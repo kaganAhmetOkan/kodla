@@ -1,0 +1,36 @@
+---
+description: Update docs/ after every feature implementation
+alwaysApply: true
+---
+
+# Update documentation after features
+
+When a feature, fix that changes user-visible behavior, or architectural change
+lands, update `docs/` in the **same** change set before considering the work done.
+
+## What to update
+
+| Change type | Update |
+| --- | --- |
+| New or changed capability | `docs/project-status.md` (Implemented / gaps) |
+| New module, stack, or data flow | `docs/architecture.md` |
+| Shipped or reordered roadmap item | `docs/roadmap.md` (check off / move / re-prioritize) |
+| New doc file | `docs/README.md` index |
+
+Also refresh the root `README.md` when user-facing shortcuts, run instructions,
+or the product scope blurb change.
+
+## How
+
+- Keep docs factual and concise — match code, do not aspirationally claim unfinished work
+- Move completed roadmap items out of “next” into Implemented (or delete if obsolete)
+- Set **Last reviewed** on `project-status.md` to today’s date when you touch it
+- Do not invent new doc files unless the change needs a dedicated page; prefer editing existing ones
+
+## Examples
+
+```text
+✅ Added Ctrl+A select-all → mark Implemented in project-status; remove from roadmap gaps
+✅ Replaced hard-coded tab width with settings → clear the HACK note; note settings in architecture
+❌ Shipped find overlay but left roadmap item #8 unchanged
+```
